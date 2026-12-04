@@ -37,6 +37,7 @@ export class AppConfig {
   @PositiveInt() EXPORT_POLL_MS = 2000;
   @PositiveInt() EXPORT_MAX_ROWS = 50_000;
   @PositiveInt() EXPORT_RETENTION_DAYS = 7;
+  @PositiveInt() RETENTION_SWEEP_MS = 3_600_000;
 
   @Port() APP_PORT = 8088;
   @Port() MANAGEMENT_PORT = 8188;

@@ -250,5 +250,6 @@ export class ReportsController {
   }
 }
 
-@Module({ controllers: [ReportsController], providers: [ReportsService], exports: [ReportsService] })
+/** ReportsService itself comes from the core (SharedModule): the export worker uses the same one. */
+@Module({ controllers: [ReportsController] })
 export class ReportsModule {}

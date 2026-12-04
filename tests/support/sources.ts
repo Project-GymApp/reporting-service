@@ -39,7 +39,8 @@ export class FakeSources {
 
   static async start(): Promise<FakeSources> {
     const f = new FakeSources();
-    const server = createServer((req, res) => void f.handle(req, res));
+    // A caller that gives up on a slow answer aborts the request: nothing to answer then.
+    const server = createServer((req, res) => void f.handle(req, res).catch(() => res.destroy()));
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     f.port = (server.address() as AddressInfo).port;
     f.server = server;

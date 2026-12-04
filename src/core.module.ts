@@ -4,14 +4,17 @@ import { loadConfig } from './config/app-config';
 import { DatabaseModule } from './database/database.module';
 import { Metrics } from './observability/metrics';
 import { ObservabilityModule } from './observability/observability.module';
+import { ExportsBackgroundModule } from './exports/retention';
+import { ReportsService } from './reports/reports';
 import { Keys } from './security/keys';
-import { ServiceTokenClient } from './sources/service-token.client';
 import { Sources } from './sources/sources';
+import { SourcesModule } from './sources/sources.module';
 
 /**
  * Everything the two listeners share, built once (as 004-008): the
  * configuration, the pool, Auth's key set, this service's own service-token
- * client, the sources, and the metrics registry. No broker.
+ * client, the sources, the report builder, the export worker and retention
+ * sweeper, and the metrics registry. No broker.
  */
 @Module({})
 export class CoreModule {
@@ -22,16 +25,16 @@ export class CoreModule {
         ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, skipProcessEnv: true, load: [() => ({ ...loadConfig(env) })] }),
         ObservabilityModule,
         DatabaseModule,
+        SourcesModule,
+        ExportsBackgroundModule,
         ...extra,
       ],
-      providers: [Keys, ServiceTokenClient, Sources],
-      exports: [Keys, ServiceTokenClient, Sources],
     };
   }
 }
 
 /** What feature modules may inject from the core. */
-const SHARED = [ConfigService, Metrics, Keys, Sources];
+const SHARED = [ConfigService, Metrics, Keys, Sources, ReportsService];
 
 @Module({})
 export class SharedModule {

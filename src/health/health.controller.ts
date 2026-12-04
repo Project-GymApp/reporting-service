@@ -20,8 +20,8 @@ export class DatabaseHealthIndicator {
     try {
       const { rows } = await asSystem((tx) =>
         tx.query<{ overdue: boolean }>(
-          `SELECT EXISTS (SELECT 1 FROM exports
-                           WHERE state = 'RUNNING' AND started_at < now() - ${OVERDUE}) AS overdue`,
+          `SELECT EXISTS (SELECT 1 FROM export_jobs
+                           WHERE done_at IS NULL AND started_at < now() - ${OVERDUE}) AS overdue`,
         ),
       );
       return rows[0].overdue ? check.down() : check.up();

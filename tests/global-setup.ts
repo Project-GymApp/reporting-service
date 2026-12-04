@@ -1,4 +1,5 @@
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
+import { Client } from 'pg';
 import { migrate } from '../src/database/migrate';
 import { TEST_APP_PASSWORD, appUrlFrom } from './support/db';
 
@@ -22,5 +23,10 @@ export default async function globalSetup(): Promise<void> {
   }
 
   await migrate(process.env.TEST_DB_URL, TEST_APP_PASSWORD);
+  // A reused test database keeps earlier runs' exports, whose stand-ins are gone: close their jobs.
+  const owner = new Client({ connectionString: process.env.TEST_DB_URL });
+  await owner.connect();
+  await owner.query(`UPDATE export_jobs SET done_at = now() WHERE done_at IS NULL`);
+  await owner.end();
   process.env.TEST_APP_DB_URL = appUrlFrom(process.env.TEST_DB_URL);
 }

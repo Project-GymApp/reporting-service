@@ -2,6 +2,7 @@ import { type DynamicModule, type INestApplication, type INestApplicationContext
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DashboardModule } from './dashboard/dashboard';
+import { ExportsModule } from './exports/exports';
 import { ReportsModule } from './reports/reports';
 import { ErrorFilter } from './common/error.filter';
 import { validationPipe } from './common/validation';
@@ -19,7 +20,7 @@ import { correlationMiddleware } from './observability/correlation';
  *
  * No operator port: nothing here is written by an operator.
  */
-export const API_MODULES: Type[] = [DashboardModule, ReportsModule];
+export const API_MODULES: Type[] = [DashboardModule, ReportsModule, ExportsModule];
 export const MANAGEMENT_MODULES: Type[] = [HealthModule];
 
 /** Builds the core and runs its bootstrap hooks. Rejects before any port opens on bad configuration. */
