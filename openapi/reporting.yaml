@@ -1,0 +1,147 @@
+openapi: 3.1.0
+info:
+  title: Virtue Reporting Service
+  version: 1.0.0
+  description: >
+    The gym's dashboard, basic reports and their export (specs/009-reporting-service). Composed on request
+    from People, Organization, Membership & Billing and Audit; no business figure is stored here. Staff API
+    under /api/v1 with a staff session; the gym is the session's tenant, never a parameter. A figure a source
+    cannot give is unavailable, never zero. Nothing is ever deleted. Permissions per figure: research R-505.
+servers:
+  - url: http://reporting-service:8088
+paths:
+  # --- Dashboard (US1) -----------------------------------------------------------------------
+  /api/v1/dashboard:
+    get:
+      operationId: dashboard
+      summary: Five cards, each composed on its own; a card the session may not see is absent
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/from' }, { $ref: '#/components/parameters/to' }, { $ref: '#/components/parameters/branchId' }]
+      responses:
+        '200': { description: '{ period, branchId, cards: { activeClients, endingSoon, revenue, newEnrollments, recentActivity } } - each card { available, scope, value|items|totals } with no value when unavailable' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+
+  # --- Reports (US2) -------------------------------------------------------------------------
+  /api/v1/reports/payments:
+    get:
+      operationId: paymentsReport
+      summary: payments.read and clients.read
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/from' }, { $ref: '#/components/parameters/to' }, { $ref: '#/components/parameters/branchId' }, { $ref: '#/components/parameters/limit' }, { $ref: '#/components/parameters/cursor' }]
+      responses:
+        '200': { description: '{ period, rows: [ { paidAt, receiptNumber, clientId, clientName, amount, currency, paymentMethodName, branchId, receivedByStaffId, staffName } ], totals: { byMethod, all: [ { currency, total } ] }, namesAvailable, nextCursor }' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /api/v1/reports/memberships:
+    get:
+      operationId: membershipsReport
+      summary: memberships.read (clients.read for names)
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/from' }, { $ref: '#/components/parameters/to' }, { $ref: '#/components/parameters/branchId' }]
+      responses:
+        '200': { description: '{ period, byPlan: [ { planName, enrollments, renewals, ended, expired } ], endingSoon, namesAvailable }' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /api/v1/reports/clients:
+    get:
+      operationId: clientsReport
+      summary: clients.read and memberships.read - no contact, identity or custom field (Q2)
+      security: [{ session: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, INACTIVE] } }
+        - { name: mainBranchId, in: query, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/limit' }
+        - { $ref: '#/components/parameters/cursor' }
+      responses:
+        '200': { description: '{ rows: [ { clientId, name, status, mainBranchId, mainBranchName, registrationDate, activeMembership: { planName, endsAt } | null } ], namesAvailable, nextCursor }' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /api/v1/reports/branches:
+    get:
+      operationId: branchesReport
+      summary: branches.read, clients.read, memberships.read and payments.read
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/from' }, { $ref: '#/components/parameters/to' }]
+      responses:
+        '200': { description: '{ period, rows: [ { branchId, name, status, activeClients, newEnrollments, revenue: [ { currency, total } ] } ] } - revenue by branch of sale (Q3)' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+
+  # --- Exports (US3) -------------------------------------------------------------------------
+  /api/v1/exports:
+    post:
+      operationId: requestExport
+      summary: The report's permissions; produced in the background, one at a time per gym
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [report, format]
+              properties:
+                report: { type: string, enum: [PAYMENTS, MEMBERSHIPS, CLIENTS, BRANCHES] }
+                format: { type: string, enum: [XLSX, PDF] }
+                filters: { type: object, description: 'The report''s own filters; the period is resolved now' }
+      responses:
+        '202': { description: '{ exportId, state: PENDING }' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+    get:
+      operationId: listExports
+      summary: Any report permission; the gym's exports, newest first
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/limit' }, { $ref: '#/components/parameters/cursor' }]
+      responses:
+        '200': { description: '{ items: [ { exportId, report, format, state, failure, requestedBy, requestedAt, completedAt, rowCount } ], nextCursor }' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /api/v1/exports/{id}:
+    get:
+      operationId: getExport
+      summary: The report's permissions
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses:
+        '200': { description: 'One export: PENDING, RUNNING, READY, FAILED (source-unavailable, too-large) or EXPIRED' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /api/v1/exports/{id}/file:
+    get:
+      operationId: downloadExport
+      summary: The report's permissions, checked with the current session
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses:
+        '200':
+          description: The file, as an attachment
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
+            application/pdf: { schema: { type: string, format: binary } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '410': { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    session: { type: http, scheme: bearer, bearerFormat: JWT, description: 'Staff session from Auth, verified against its JWKS' }
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    from: { name: from, in: query, description: 'YYYY-MM-DD, inclusive, in the gym''s timezone; default the current month', schema: { type: string, format: date } }
+    to: { name: to, in: query, description: 'YYYY-MM-DD, inclusive; before from, or from in the future, is 400', schema: { type: string, format: date } }
+    branchId: { name: branchId, in: query, schema: { type: string, format: uuid } }
+    limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+    cursor: { name: cursor, in: query, description: 'Opaque; the previous page''s nextCursor', schema: { type: string } }
+  responses:
+    Problem:
+      description: 001's problem shape
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties: { type: { type: string }, title: { type: string }, status: { type: integer }, detail: { type: string }, correlationId: { type: string } }

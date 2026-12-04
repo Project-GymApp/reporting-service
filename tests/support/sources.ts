@@ -25,6 +25,9 @@ export class FakeSources {
   readonly down = new Set<Source>();
   readonly slow = new Map<Source, number>();
   readonly seen: Seen[] = [];
+  /** Requests being answered now, and the most at once since last reset, per source. */
+  readonly inFlight = new Map<Source, number>();
+  readonly maxInFlight = new Map<Source, number>();
   /** Extra fields People would never send under C22 - Reporting must still drop them (Q2). */
   leakContactFields = false;
 
@@ -40,7 +43,14 @@ export class FakeSources {
   static async start(): Promise<FakeSources> {
     const f = new FakeSources();
     // A caller that gives up on a slow answer aborts the request: nothing to answer then.
-    const server = createServer((req, res) => void f.handle(req, res).catch(() => res.destroy()));
+    const server = createServer((req, res) => {
+      const source = (req.url ?? '/').split('/')[1] as Source;
+      const now = (f.inFlight.get(source) ?? 0) + 1;
+      f.inFlight.set(source, now);
+      f.maxInFlight.set(source, Math.max(now, f.maxInFlight.get(source) ?? 0));
+      res.on('close', () => f.inFlight.set(source, (f.inFlight.get(source) ?? 1) - 1));
+      void f.handle(req, res).catch(() => res.destroy());
+    });
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     f.port = (server.address() as AddressInfo).port;
     f.server = server;
