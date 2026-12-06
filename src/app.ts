@@ -1,9 +1,9 @@
 import { type DynamicModule, type INestApplication, type INestApplicationContext, Module, type Type } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
-import { DashboardModule } from './dashboard/dashboard';
+import { DashboardModule } from './dashboard/dashboard.module';
 import { ExportsModule } from './exports/exports';
-import { ReportsModule } from './reports/reports';
+import { ReportsModule } from './reports/reports.module';
 import { ErrorFilter } from './common/error.filter';
 import { validationPipe } from './common/validation';
 import type { AppConfig } from './config/app-config';

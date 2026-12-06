@@ -1,6 +1,6 @@
 import ExcelJS from 'exceljs';
 import PDFDocument from 'pdfkit';
-import type { Report } from '../reports/reports';
+import type { Report } from '../reports/interfaces/report.interface';
 import type { ReportKind } from '../security/permissions';
 import type { Money } from '../sources/sources';
 

@@ -1,12 +1,15 @@
-import { Controller, Get, Injectable, Module, Query, Req } from '@nestjs/common';
-import { Type } from 'class-transformer';
-import { IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, Min } from 'class-validator';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config/app-config';
 import { type Period, nextDays, resolvePeriod } from '../periods/period';
-import { type ReportKind, REPORT_FIGURE, assertMay, can } from '../security/permissions';
-import { type AuthenticatedRequest, Authenticated, type Session } from '../security/session.guard';
+import type { ReportKind } from '../security/permissions';
+import type { Session } from '../security/session.guard';
 import { type Money, type Names, Sources, all } from '../sources/sources';
+import type { Paging } from './interfaces/paging.interface';
+import type { ReportInput } from './interfaces/report-input.interface';
+import type { Report } from './interfaces/report.interface';
+
+const ENDING_SOON_DAYS = 7;
 
 /**
  * The four basic reports (US2, FR-004-FR-007). Each is one row set, built here
@@ -14,42 +17,6 @@ import { type Money, type Names, Sources, all } from '../sources/sources';
  * the two cannot disagree (FR-010). Figures come from their owners; names are
  * labels - without People a report shows identifiers and says so.
  */
-export class ReportQuery {
-  @IsOptional() @IsDateString({ strict: true }) from?: string;
-  @IsOptional() @IsDateString({ strict: true }) to?: string;
-  @IsOptional() @IsUUID() branchId?: string;
-  @IsOptional() @IsIn(['ACTIVE', 'INACTIVE']) status?: 'ACTIVE' | 'INACTIVE';
-  @IsOptional() @IsUUID() mainBranchId?: string;
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
-  @IsOptional() @IsString() @Matches(/^[A-Za-z0-9_=-]{1,300}$/) cursor?: string;
-}
-
-/** What a report is built from: the filters, and the period already resolved. */
-export interface ReportInput {
-  readonly tenantId: string;
-  readonly period: Period | null;
-  readonly branchId?: string;
-  readonly status?: 'ACTIVE' | 'INACTIVE';
-  readonly mainBranchId?: string;
-}
-
-export interface Report {
-  report: ReportKind;
-  rows: Array<Record<string, unknown>>;
-  nextCursor?: string | null;
-  namesAvailable?: boolean;
-  [extra: string]: unknown;
-}
-
-/** `limit` for a screen page; `undefined` for every row (exports). */
-export interface Paging {
-  readonly limit?: number;
-  readonly cursor?: string;
-  readonly maxRows: number;
-}
-
-const ENDING_SOON_DAYS = 7;
-
 @Injectable()
 export class ReportsService {
   constructor(
@@ -208,48 +175,3 @@ function merge(groups: Array<{ currency: string; total: number }>): Money[] {
   for (const g of groups) by.set(g.currency, (by.get(g.currency) ?? 0) + Math.round(g.total * 100));
   return [...by.entries()].map(([currency, cents]) => ({ currency, total: cents / 100 }));
 }
-
-@Controller('api/v1/reports')
-export class ReportsController {
-  constructor(
-    private readonly reports: ReportsService,
-    private readonly config: ConfigService<AppConfig, true>,
-  ) {}
-
-  private async run(kind: ReportKind, s: Session, q: ReportQuery, needsPeriod: boolean) {
-    assertMay(s, REPORT_FIGURE[kind]);
-    const period = needsPeriod ? await this.reports.period(s, q.from, q.to) : null;
-    const input: ReportInput = { tenantId: s.tenantId, period, branchId: q.branchId, status: q.status, mainBranchId: q.mainBranchId };
-    const report = await this.reports.build(kind, input, { limit: q.limit ?? 50, cursor: q.cursor, maxRows: this.config.get('EXPORT_MAX_ROWS', { infer: true }) },
-      kind !== 'MEMBERSHIPS' || can(s, 'membershipsReportNames'));
-    return { ...report, period: period && { from: period.from, to: period.to, timezone: period.timezone } };
-  }
-
-  @Get('payments')
-  @Authenticated()
-  payments(@Query() q: ReportQuery, @Req() req: AuthenticatedRequest) {
-    return this.run('PAYMENTS', req.auth, q, true);
-  }
-
-  @Get('memberships')
-  @Authenticated()
-  memberships(@Query() q: ReportQuery, @Req() req: AuthenticatedRequest) {
-    return this.run('MEMBERSHIPS', req.auth, q, true);
-  }
-
-  @Get('clients')
-  @Authenticated()
-  clients(@Query() q: ReportQuery, @Req() req: AuthenticatedRequest) {
-    return this.run('CLIENTS', req.auth, q, false);
-  }
-
-  @Get('branches')
-  @Authenticated()
-  branches(@Query() q: ReportQuery, @Req() req: AuthenticatedRequest) {
-    return this.run('BRANCHES', req.auth, q, true);
-  }
-}
-
-/** ReportsService itself comes from the core (SharedModule): the export worker uses the same one. */
-@Module({ controllers: [ReportsController] })
-export class ReportsModule {}

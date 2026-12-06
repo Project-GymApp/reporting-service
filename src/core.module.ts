@@ -5,7 +5,7 @@ import { DatabaseModule } from './database/database.module';
 import { Metrics } from './observability/metrics';
 import { ObservabilityModule } from './observability/observability.module';
 import { ExportsBackgroundModule } from './exports/retention';
-import { ReportsService } from './reports/reports';
+import { ReportsService } from './reports/reports.service';
 import { Keys } from './security/keys';
 import { Sources } from './sources/sources';
 import { SourcesModule } from './sources/sources.module';

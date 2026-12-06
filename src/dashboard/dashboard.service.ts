@@ -1,23 +1,11 @@
-import { Controller, Get, Injectable, Module, Query, Req } from '@nestjs/common';
-import { IsDateString, IsOptional, IsUUID } from 'class-validator';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config/app-config';
 import { type Period, nextDays, resolvePeriod } from '../periods/period';
 import { type Figure, can } from '../security/permissions';
-import { type AuthenticatedRequest, Authenticated, type Session } from '../security/session.guard';
+import type { Session } from '../security/session.guard';
 import { Sources } from '../sources/sources';
-
-/**
- * The gym at a glance (US1, FR-001-FR-003, research R-505, R-506). Each card is
- * composed on its own, in parallel, within one deadline; a card whose source
- * cannot answer in time is `available: false` with no value - never zero. A
- * card the session may not see is left out, not refused.
- */
-export class DashboardQuery {
-  @IsOptional() @IsDateString({ strict: true }) from?: string;
-  @IsOptional() @IsDateString({ strict: true }) to?: string;
-  @IsOptional() @IsUUID() branchId?: string;
-}
+import type { DashboardQueryDto } from './dto/dashboard-query.dto';
 
 type Scope = 'gym' | 'branch';
 type Card = { available: false; scope: Scope } | ({ available: true; scope: Scope } & Record<string, unknown>);
@@ -25,6 +13,12 @@ type Card = { available: false; scope: Scope } | ({ available: true; scope: Scop
 const ENDING_SOON_DAYS = 7;
 const ACTIVITY_ITEMS = 20;
 
+/**
+ * The gym at a glance (US1, FR-001-FR-003, research R-505, R-506). Each card is
+ * composed on its own, in parallel, within one deadline; a card whose source
+ * cannot answer in time is `available: false` with no value - never zero. A
+ * card the session may not see is left out, not refused.
+ */
 @Injectable()
 export class DashboardService {
   constructor(
@@ -32,7 +26,7 @@ export class DashboardService {
     private readonly config: ConfigService<AppConfig, true>,
   ) {}
 
-  async dashboard(s: Session, q: DashboardQuery) {
+  async dashboard(s: Session, q: DashboardQueryDto) {
     const deadline = Date.now() + this.config.get('CARD_TIMEOUT_MS', { infer: true });
     const left = () => Math.max(1, deadline - Date.now());
     const t = s.tenantId;
@@ -115,17 +109,3 @@ function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {
   work.catch(() => undefined);
   return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
 }
-
-@Controller('api/v1/dashboard')
-export class DashboardController {
-  constructor(private readonly dashboard: DashboardService) {}
-
-  @Get()
-  @Authenticated()
-  get(@Query() q: DashboardQuery, @Req() req: AuthenticatedRequest) {
-    return this.dashboard.dashboard(req.auth, q);
-  }
-}
-
-@Module({ controllers: [DashboardController], providers: [DashboardService] })
-export class DashboardModule {}

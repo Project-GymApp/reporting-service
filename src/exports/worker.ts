@@ -6,7 +6,7 @@ import { asSystem, withTenant } from '../database/db';
 import { Logger, errorCode } from '../observability/logging';
 import { Metrics } from '../observability/metrics';
 import type { Period } from '../periods/period';
-import { ReportsService } from '../reports/reports';
+import { ReportsService } from '../reports/reports.service';
 import type { ReportKind } from '../security/permissions';
 import { TooLarge } from '../sources/sources';
 import { FILE_SLUGS, renderPdf, renderXlsx } from './render';

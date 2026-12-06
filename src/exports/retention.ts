@@ -4,7 +4,7 @@ import type { AppConfig } from '../config/app-config';
 import { asSystem, withTenant } from '../database/db';
 import { Logger, errorCode } from '../observability/logging';
 import { ObservabilityModule } from '../observability/observability.module';
-import { ReportsService } from '../reports/reports';
+import { ReportsService } from '../reports/reports.service';
 import { ExportWorker } from './worker';
 
 /**

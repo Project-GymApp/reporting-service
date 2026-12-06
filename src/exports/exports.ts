@@ -6,7 +6,7 @@ import type { Response } from 'express';
 import { decodeCursor, encodeCursor } from '../common/concurrency';
 import { ApiError } from '../common/error.filter';
 import { withTenant } from '../database/db';
-import { ReportsService } from '../reports/reports';
+import { ReportsService } from '../reports/reports.service';
 import { type ReportKind, REPORT_FIGURE, assertMay, can } from '../security/permissions';
 import { type AuthenticatedRequest, Authenticated, type Session } from '../security/session.guard';
 
