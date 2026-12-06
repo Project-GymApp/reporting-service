@@ -7,7 +7,7 @@ import { appUrl, inTenant, ownerUrl, rawClient } from '../support/db';
  * reporting_app through a raw client, so they cannot depend on application code.
  */
 const TENANT_TABLES = ['exports'];
-const UNTENANTED = ['export_jobs', 'schema_migrations'];
+const UNTENANTED = ['export_jobs', 'migrations'];
 
 describe('two gyms\' money never meets (US8)', () => {
   let app: Client;
