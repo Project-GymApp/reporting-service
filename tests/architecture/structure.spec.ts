@@ -29,8 +29,6 @@ const PENDING: string[] = [
   "common/error.filter.ts",
   "core.module.ts",
   "database/db.ts",
-  "exports/exports.ts",
-  "exports/retention.ts",
   "health/health.controller.ts",
   "observability/correlation.ts",
   "observability/logging.ts",

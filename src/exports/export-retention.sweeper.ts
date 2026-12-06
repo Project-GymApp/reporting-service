@@ -1,11 +1,8 @@
-import { Injectable, Module, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config/app-config';
 import { asSystem, withTenant } from '../database/db';
 import { Logger, errorCode } from '../observability/logging';
-import { ObservabilityModule } from '../observability/observability.module';
-import { ReportsService } from '../reports/reports.service';
-import { ExportWorker } from './worker';
 
 /**
  * FR-011, research R-510: a file is kept for the retention after it is ready,
@@ -47,25 +44,5 @@ export class RetentionSweeper {
     } catch (err) {
       this.log.warn('retention pass failed', { detail: errorCode(err) });
     }
-  }
-}
-
-/** The worker and the sweeper, once per process, in the core; stopped before the pool closes. */
-@Module({ imports: [ObservabilityModule], providers: [ReportsService, ExportWorker, RetentionSweeper], exports: [ReportsService, ExportWorker] })
-export class ExportsBackgroundModule implements OnApplicationBootstrap, OnModuleDestroy {
-  constructor(
-    private readonly worker: ExportWorker,
-    private readonly sweeper: RetentionSweeper,
-    private readonly config: ConfigService<AppConfig, true>,
-  ) {}
-
-  onApplicationBootstrap(): void {
-    this.worker.start(this.config.get('EXPORT_POLL_MS', { infer: true }));
-    this.sweeper.start(this.config.get('RETENTION_SWEEP_MS', { infer: true }));
-  }
-
-  onModuleDestroy(): void {
-    this.worker.stop();
-    this.sweeper.stop();
   }
 }

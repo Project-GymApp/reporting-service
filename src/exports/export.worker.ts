@@ -9,7 +9,7 @@ import type { Period } from '../periods/period';
 import { ReportsService } from '../reports/reports.service';
 import type { ReportKind } from '../security/permissions';
 import { TooLarge } from '../sources/sources';
-import { FILE_SLUGS, renderPdf, renderXlsx } from './render';
+import { ExportRenderer } from './export-renderer.service';
 
 /**
  * Produces exports in the background (research R-508). Work is found across
@@ -51,6 +51,7 @@ export class ExportWorker {
     private readonly reports: ReportsService,
     private readonly config: ConfigService<AppConfig, true>,
     private readonly metrics: Metrics,
+    private readonly renderer: ExportRenderer,
   ) {}
 
   start(intervalMs: number): void {
@@ -104,8 +105,8 @@ export class ExportWorker {
       );
       const day = p.period?.from ?? new Date().toISOString().slice(0, 10);
       const filters = p.period ? `Del ${p.period.from} al ${p.period.to} (${p.period.timezone})` : 'Todos los clientes';
-      const file = format === 'XLSX' ? await renderXlsx(kind, report) : await renderPdf(kind, report, filters, new Date());
-      outcome = { file, name: `${FILE_SLUGS[kind]}-${day}.${format.toLowerCase()}`, rows: report.rows.length };
+      const file = format === 'XLSX' ? await this.renderer.xlsx(kind, report) : await this.renderer.pdf(kind, report, filters, new Date());
+      outcome = { file, name: this.renderer.fileName(kind, day, format), rows: report.rows.length };
     } catch (err) {
       outcome = { failure: err instanceof TooLarge ? 'too-large' : 'source-unavailable' };
       this.log.warn('export failed', { tenantId: job.tenant_id, detail: outcome.failure });

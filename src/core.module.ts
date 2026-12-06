@@ -4,7 +4,7 @@ import { loadConfig } from './config/app-config';
 import { DatabaseModule } from './database/database.module';
 import { Metrics } from './observability/metrics';
 import { ObservabilityModule } from './observability/observability.module';
-import { ExportsBackgroundModule } from './exports/retention';
+import { ExportsBackgroundModule } from './exports/exports-background.module';
 import { ReportsService } from './reports/reports.service';
 import { Keys } from './security/keys';
 import { Sources } from './sources/sources';

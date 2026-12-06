@@ -19,7 +19,7 @@ const outside = all.filter((f) => !f.path.startsWith('database/'));
 const named = (re: RegExp, set = outside) => set.filter((f) => re.test(f.text)).map((f) => f.path).sort();
 
 /** Files still on the pg pool; empties at T064, then this list goes. */
-const LEGACY_POOL: string[] = ['exports/exports.ts', 'exports/retention.ts', 'exports/worker.ts', 'health/health.controller.ts'];
+const LEGACY_POOL: string[] = ['exports/export-retention.sweeper.ts', 'exports/export.worker.ts', 'exports/exports.service.ts', 'health/health.controller.ts'];
 
 /** Files allowed to write SQL by hand, each call commented with why. */
 const RAW_SQL: string[] = [...LEGACY_POOL];
@@ -47,7 +47,7 @@ describe('architecture: database access', () => {
   });
 
   it('opens a transaction without a tenant only for the export worker, the retention sweeper and readiness', () => {
-    expect(named(/\.system\(|\basSystem\(/, all.filter((f) => f.path !== 'database/db.ts'))).toEqual(['exports/retention.ts', 'exports/worker.ts', 'health/health.controller.ts']);
+    expect(named(/\.system\(|\basSystem\(/, all.filter((f) => f.path !== 'database/db.ts'))).toEqual(['exports/export-retention.sweeper.ts', 'exports/export.worker.ts', 'health/health.controller.ts']);
   });
 
   it('reaches the pg pool only from files not yet moved to TenantTransaction', () => {

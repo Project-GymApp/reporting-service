@@ -60,7 +60,7 @@ describe('architecture', () => {
 
   it('uses asSystem only in the export worker, the retention sweeper and readiness', () => {
     const users = sources.filter(({ path, text }) => path !== 'database/db.ts' && /\basSystem\(/.test(text)).map((s) => s.path).sort();
-    expect(users).toEqual(['exports/retention.ts', 'exports/worker.ts', 'health/health.controller.ts']);
+    expect(users).toEqual(['exports/export-retention.sweeper.ts', 'exports/export.worker.ts', 'health/health.controller.ts']);
   });
 
   it('reaches other services only through src/sources', () => {

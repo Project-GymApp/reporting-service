@@ -1,39 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { Body, Controller, Get, HttpCode, Injectable, Module, Param, ParseUUIDPipe, Post, Query, Req, Res } from '@nestjs/common';
-import { Type } from 'class-transformer';
-import { IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, Min, ValidateNested } from 'class-validator';
-import type { Response } from 'express';
+import { Injectable } from '@nestjs/common';
 import { decodeCursor, encodeCursor } from '../common/concurrency';
 import { ApiError } from '../common/error.filter';
 import { withTenant } from '../database/db';
 import { ReportsService } from '../reports/reports.service';
 import { type ReportKind, REPORT_FIGURE, assertMay, can } from '../security/permissions';
-import { type AuthenticatedRequest, Authenticated, type Session } from '../security/session.guard';
-
-/**
- * Taking a report out of Virtue (US3, FR-008-FR-011). A request is checked,
- * its period resolved now (an export may run after the session has expired -
- * research R-507), recorded and answered at once; the worker produces the file.
- * The download checks permissions again, with the current session.
- */
-export class ExportFiltersDto {
-  @IsOptional() @IsDateString({ strict: true }) from?: string;
-  @IsOptional() @IsDateString({ strict: true }) to?: string;
-  @IsOptional() @IsUUID() branchId?: string;
-  @IsOptional() @IsIn(['ACTIVE', 'INACTIVE']) status?: 'ACTIVE' | 'INACTIVE';
-  @IsOptional() @IsUUID() mainBranchId?: string;
-}
-
-export class ExportRequestDto {
-  @IsIn(['PAYMENTS', 'MEMBERSHIPS', 'CLIENTS', 'BRANCHES']) report!: ReportKind;
-  @IsIn(['XLSX', 'PDF']) format!: 'XLSX' | 'PDF';
-  @IsOptional() @ValidateNested() @Type(() => ExportFiltersDto) filters?: ExportFiltersDto;
-}
-
-export class ExportListDto {
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
-  @IsOptional() @IsString() @Matches(/^[A-Za-z0-9_-]{1,300}$/) cursor?: string;
-}
+import type { Session } from '../security/session.guard';
+import type { ExportListDto } from './dto/export-list.dto';
+import type { ExportRequestDto } from './dto/export-request.dto';
 
 interface Row {
   id: string;
@@ -62,7 +36,12 @@ const view = (r: Row) => ({
 
 const COLUMNS = 'id, report, format, state, failure, requested_by_staff_id, requested_at, completed_at, row_count, file_name';
 
-@Injectable()
+/**
+ * Taking a report out of Virtue (US3, FR-008-FR-011). A request is checked,
+ * its period resolved now (an export may run after the session has expired -
+ * research R-507), recorded and answered at once; the worker produces the file.
+ * The download checks permissions again, with the current session.
+ */@Injectable()
 export class ExportsService {
   constructor(private readonly reports: ReportsService) {}
 
@@ -126,43 +105,3 @@ export class ExportsService {
     return rows[0];
   }
 }
-
-const TYPES = { XLSX: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', PDF: 'application/pdf' } as const;
-
-/** contracts/staff-api.md - exports. */
-@Controller('api/v1/exports')
-export class ExportsController {
-  constructor(private readonly exportsService: ExportsService) {}
-
-  @Post()
-  @HttpCode(202)
-  @Authenticated()
-  request(@Body() dto: ExportRequestDto, @Req() req: AuthenticatedRequest) {
-    return this.exportsService.request(req.auth, dto);
-  }
-
-  @Get()
-  @Authenticated()
-  list(@Query() q: ExportListDto, @Req() req: AuthenticatedRequest) {
-    return this.exportsService.list(req.auth, q);
-  }
-
-  @Get(':id')
-  @Authenticated()
-  get(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
-    return this.exportsService.get(req.auth, id);
-  }
-
-  @Get(':id/file')
-  @Authenticated()
-  async file(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest, @Res() res: Response) {
-    const f = await this.exportsService.file(req.auth, id);
-    res
-      .status(200)
-      .set({ 'Content-Type': TYPES[f.format], 'Content-Disposition': `attachment; filename="${f.name}"`, 'Cache-Control': 'no-store' })
-      .send(f.file);
-  }
-}
-
-@Module({ controllers: [ExportsController], providers: [ExportsService] })
-export class ExportsModule {}
