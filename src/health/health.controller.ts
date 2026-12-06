@@ -1,36 +1,9 @@
-import { Controller, Get, Header, Injectable } from '@nestjs/common';
-import { HealthCheck, HealthCheckService, HealthIndicatorService, type HealthCheckResult } from '@nestjs/terminus';
-import { asSystem } from '../database/db';
+import { Controller, Get, Header } from '@nestjs/common';
+import { HealthCheck, HealthCheckService, type HealthCheckResult } from '@nestjs/terminus';
+import { DatabaseHealthIndicator } from './database-health.indicator';
 import { Metrics } from '../observability/metrics';
 
-/**
- * Ready when this service's own database answers and no export has been running
- * for more than 10 minutes (research R-508): a stuck worker shows here. The
- * sources are not part of readiness - with them down, figures are shown
- * unavailable (FR-018). A failure carries no detail.
- */
-const OVERDUE = "interval '10 minutes'";
-
-@Injectable()
-export class DatabaseHealthIndicator {
-  constructor(private readonly indicator: HealthIndicatorService) {}
-
-  async isHealthy(key: string) {
-    const check = this.indicator.check(key);
-    try {
-      const { rows } = await asSystem((tx) =>
-        tx.query<{ overdue: boolean }>(
-          `SELECT EXISTS (SELECT 1 FROM export_jobs
-                           WHERE done_at IS NULL AND started_at < now() - ${OVERDUE}) AS overdue`,
-        ),
-      );
-      return rows[0].overdue ? check.down() : check.up();
-    } catch {
-      return check.down();
-    }
-  }
-}
-
+/** Liveness, readiness and metrics, on the management port only. */
 @Controller()
 export class HealthController {
   constructor(

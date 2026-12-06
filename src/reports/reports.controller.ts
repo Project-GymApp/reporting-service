@@ -1,8 +1,10 @@
 import { Controller, Get, Query, Req } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config/app-config';
-import { type ReportKind, REPORT_FIGURE, assertMay, can } from '../security/permissions';
-import { type AuthenticatedRequest, Authenticated, type Session } from '../security/session.guard';
+import { type ReportKind } from '../common/interfaces/report-kind.interface';
+import { REPORT_FIGURE, assertMay, can } from '../common/permissions';
+import { type AuthenticatedRequest, type Session } from '../common/interfaces/session.interface';
+import { Authenticated } from '../common/decorators/authenticated.decorator';
 import { ReportQueryDto } from './dto/report-query.dto';
 import type { ReportInput } from './interfaces/report-input.interface';
 import { ReportsService } from './reports.service';

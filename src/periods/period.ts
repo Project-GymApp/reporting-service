@@ -1,19 +1,6 @@
-import { ApiError } from '../common/error.filter';
+import { ApiError } from '../common/errors/api-error';
 import { addDuration, localDate, midnightIn } from './duration';
-
-/**
- * A period as staff say it - dates, both inclusive, in the gym's timezone - and
- * as the sources take it: instants, `from` inclusive, `to` exclusive (research
- * R-507). Default: the current month. Computed once; an export keeps the
- * result, so it never needs the timezone again.
- */
-export interface Period {
-  readonly from: string; // YYYY-MM-DD
-  readonly to: string; // YYYY-MM-DD, inclusive
-  readonly timezone: string;
-  readonly fromInstant: string;
-  readonly toInstant: string; // exclusive
-}
+import type { Period } from './interfaces/period.interface';
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 

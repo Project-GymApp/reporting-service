@@ -1,10 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config/app-config';
-import { type Period, nextDays, resolvePeriod } from '../periods/period';
-import type { ReportKind } from '../security/permissions';
-import type { Session } from '../security/session.guard';
-import { type Money, type Names, Sources, all } from '../sources/sources';
+import { type Period } from '../periods/interfaces/period.interface';
+import { nextDays, resolvePeriod } from '../periods/period';
+import type { ReportKind } from '../common/interfaces/report-kind.interface';
+import type { Session } from '../common/interfaces/session.interface';
+import { PeopleClient } from '../clients/people.client';
+import { OrganizationClient } from '../clients/organization.client';
+import { BillingClient } from '../clients/billing.client';
+import { all } from '../clients/all-pages';
+import type { Money } from '../clients/interfaces/billing.interface';
+import type { Names } from '../clients/interfaces/people.interface';
 import type { Paging } from './interfaces/paging.interface';
 import type { ReportInput } from './interfaces/report-input.interface';
 import type { Report } from './interfaces/report.interface';
@@ -20,7 +26,9 @@ const ENDING_SOON_DAYS = 7;
 @Injectable()
 export class ReportsService {
   constructor(
-    private readonly sources: Sources,
+    private readonly people: PeopleClient,
+    private readonly organization: OrganizationClient,
+    private readonly billing: BillingClient,
     private readonly config: ConfigService<AppConfig, true>,
   ) {}
 
@@ -30,7 +38,7 @@ export class ReportsService {
 
   /** The period in the gym's timezone (C6 with the session) - for screens and for export requests. */
   async period(s: Session, from?: string, to?: string): Promise<Period> {
-    const c = await this.sources.configuration(s.tenantId, s.token, this.timeout);
+    const c = await this.organization.configuration(s.tenantId, s.token, this.timeout);
     return resolvePeriod(c.timezone, from, to);
   }
 
@@ -45,7 +53,7 @@ export class ReportsService {
 
   private async names(tenantId: string, clientIds: string[], staffIds: string[]): Promise<Names | null> {
     try {
-      return await this.sources.names(tenantId, clientIds, staffIds, this.timeout);
+      return await this.people.names(tenantId, clientIds, staffIds, this.timeout);
     } catch {
       return null;
     }
@@ -53,7 +61,7 @@ export class ReportsService {
 
   private async branchNames(tenantId: string): Promise<Map<string, { name: string; status: string }> | null> {
     try {
-      const rows = await all((cursor) => this.sources.branches(tenantId, cursor, this.timeout), 10_000);
+      const rows = await all((cursor) => this.organization.branches(tenantId, cursor, this.timeout), 10_000);
       return new Map(rows.map((b) => [b.branchId, { name: b.name, status: b.status }]));
     } catch {
       return null;
@@ -65,10 +73,10 @@ export class ReportsService {
     const t = input.tenantId;
     const q = { from: p.fromInstant, to: p.toInstant, branchId: input.branchId };
     const page = paging.limit
-      ? await this.sources.payments(t, { ...q, limit: paging.limit, cursor: paging.cursor }, this.timeout)
-      : { items: await all((cursor) => this.sources.payments(t, { ...q, cursor, limit: 200 }, this.timeout), paging.maxRows), nextCursor: null };
+      ? await this.billing.payments(t, { ...q, limit: paging.limit, cursor: paging.cursor }, this.timeout)
+      : { items: await all((cursor) => this.billing.payments(t, { ...q, cursor, limit: 200 }, this.timeout), paging.maxRows), nextCursor: null };
     const [revenue, names, branches] = await Promise.all([
-      this.sources.revenue(t, { ...q, groupBy: 'method' }, this.timeout),
+      this.billing.revenue(t, { ...q, groupBy: 'method' }, this.timeout),
       this.names(t, page.items.map((r) => r.clientId), page.items.map((r) => r.receivedByStaffId)),
       this.branchNames(t),
     ]);
@@ -93,8 +101,8 @@ export class ReportsService {
     const p = input.period!;
     const t = input.tenantId;
     const [movements, ending] = await Promise.all([
-      this.sources.movements(t, { from: p.fromInstant, to: p.toInstant, branchId: input.branchId }, this.timeout),
-      all((cursor) => this.sources.expiring(t, { ...nextDays(ENDING_SOON_DAYS), branchId: input.branchId, cursor, limit: 200 }, this.timeout), 10_000),
+      this.billing.movements(t, { from: p.fromInstant, to: p.toInstant, branchId: input.branchId }, this.timeout),
+      all((cursor) => this.billing.expiring(t, { ...nextDays(ENDING_SOON_DAYS), branchId: input.branchId, cursor, limit: 200 }, this.timeout), 10_000),
     ]);
     const names = withNames ? await this.names(t, ending.map((e) => e.clientId), []) : null;
     return {
@@ -110,10 +118,10 @@ export class ReportsService {
     const t = input.tenantId;
     const q = { status: input.status, mainBranchId: input.mainBranchId };
     const page = paging.limit
-      ? await this.sources.clients(t, { ...q, limit: paging.limit, cursor: paging.cursor }, this.timeout)
-      : { items: await all((cursor) => this.sources.clients(t, { ...q, cursor, limit: 200 }, this.timeout), paging.maxRows), nextCursor: null };
+      ? await this.people.clients(t, { ...q, limit: paging.limit, cursor: paging.cursor }, this.timeout)
+      : { items: await all((cursor) => this.people.clients(t, { ...q, cursor, limit: 200 }, this.timeout), paging.maxRows), nextCursor: null };
     const [active, branches] = await Promise.all([
-      this.sources.activeMemberships(t, page.items.map((c) => c.clientId), this.timeout),
+      this.billing.activeMemberships(t, page.items.map((c) => c.clientId), this.timeout),
       this.branchNames(t),
     ]);
     return {
@@ -141,14 +149,14 @@ export class ReportsService {
     const p = input.period!;
     const t = input.tenantId;
     const [branches, counts, revenue] = await Promise.all([
-      all((cursor) => this.sources.branches(t, cursor, this.timeout), 10_000),
-      this.sources.clientCounts(t, 'mainBranch', this.timeout),
-      this.sources.revenue(t, { from: p.fromInstant, to: p.toInstant, groupBy: 'branch' }, this.timeout),
+      all((cursor) => this.organization.branches(t, cursor, this.timeout), 10_000),
+      this.people.clientCounts(t, 'mainBranch', this.timeout),
+      this.billing.revenue(t, { from: p.fromInstant, to: p.toInstant, groupBy: 'branch' }, this.timeout),
     ]);
     const enrollments: number[] = [];
     // One branch after another: tens of branches, bounded load (FR-012).
     for (const b of branches) {
-      enrollments.push((await this.sources.enrollments(t, { from: p.fromInstant, to: p.toInstant, branchId: b.branchId, limit: 1 }, this.timeout)).count);
+      enrollments.push((await this.billing.enrollments(t, { from: p.fromInstant, to: p.toInstant, branchId: b.branchId, limit: 1 }, this.timeout)).count);
     }
     const rows: Array<Record<string, unknown>> = branches.map((b, i) => ({
       branchId: b.branchId,

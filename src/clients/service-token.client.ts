@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { HttpService } from '@nestjs/axios';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { type KeyLike, SignJWT, importPKCS8 } from 'jose';
-import { ApiError } from '../common/error.filter';
+import { firstValueFrom } from 'rxjs';
+import { ApiError } from '../common/errors/api-error';
 import type { AppConfig } from '../config/app-config';
 import { Logger, errorCode } from '../observability/logging';
 import { Metrics } from '../observability/metrics';
@@ -37,6 +39,7 @@ export class ServiceTokenClient {
   private readonly log = new Logger('service-token');
 
   constructor(
+    private readonly http: HttpService,
     private readonly config: ConfigService<AppConfig, true>,
     private readonly metrics: Metrics,
   ) {}
@@ -61,14 +64,16 @@ export class ServiceTokenClient {
         client_assertion: await this.assertion(),
         audience,
       });
-      const res = await fetch(this.config.get('AUTH_TOKEN_URL', { infer: true }), {
-        method: 'POST',
-        headers: { 'content-type': 'application/x-www-form-urlencoded' },
-        body: form,
-        signal: AbortSignal.timeout(this.config.get('CARD_TIMEOUT_MS', { infer: true })),
-      });
-      const body = (await res.json().catch(() => ({}))) as { access_token?: unknown; expires_in?: unknown };
-      if (!res.ok || typeof body.access_token !== 'string' || typeof body.expires_in !== 'number') {
+      const res = await firstValueFrom(
+        this.http.post(this.config.get('AUTH_TOKEN_URL', { infer: true }), form, {
+          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+          validateStatus: () => true,
+          signal: AbortSignal.timeout(this.config.get('CARD_TIMEOUT_MS', { infer: true })),
+        }),
+      );
+      const data: unknown = res.data;
+      const body = (typeof data === 'object' && data !== null ? data : {}) as { access_token?: unknown; expires_in?: unknown };
+      if (res.status < 200 || res.status >= 300 || typeof body.access_token !== 'string' || typeof body.expires_in !== 'number') {
         throw new Error(`token endpoint answered ${res.status}`);
       }
       this.metrics.source('auth', 'ok');

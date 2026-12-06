@@ -1,4 +1,4 @@
-import { FIGURES } from '../../src/security/permissions';
+import { FIGURES } from '../../src/common/permissions';
 import { Gym } from '../support/gym';
 import { RunningService } from '../support/service';
 import { ALL_PERMS } from '../support/tokens';

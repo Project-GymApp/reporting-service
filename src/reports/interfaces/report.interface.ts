@@ -1,4 +1,4 @@
-import type { ReportKind } from '../../security/permissions';
+import type { ReportKind } from '../../common/interfaces/report-kind.interface';
 
 /** One report: its rows, and whatever else the screen and the file show. */
 export interface Report {

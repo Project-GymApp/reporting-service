@@ -1,5 +1,6 @@
-import { ApiError } from '../common/error.filter';
-import type { Session } from './session.guard';
+import { ApiError } from './errors/api-error';
+import type { Figure } from './interfaces/figure.interface';
+import type { Session } from './interfaces/session.interface';
 
 /**
  * Clarification Q1, research R-505: every figure needs the permission that shows
@@ -20,8 +21,6 @@ export const FIGURES = {
   branchesReport: ['branches.read', 'clients.read', 'memberships.read', 'payments.read'],
 } as const satisfies Record<string, readonly string[]>;
 
-export type Figure = keyof typeof FIGURES;
-
 export function can(session: Session, figure: Figure): boolean {
   return FIGURES[figure].every((code) => session.perms.includes(code));
 }
@@ -38,5 +37,3 @@ export const REPORT_FIGURE = {
   CLIENTS: 'clientsReport',
   BRANCHES: 'branchesReport',
 } as const satisfies Record<string, Figure>;
-
-export type ReportKind = keyof typeof REPORT_FIGURE;

@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { decodeCursor, encodeCursor } from '../common/concurrency';
-import { ApiError } from '../common/error.filter';
+import { ApiError } from '../common/errors/api-error';
 import { withTenant } from '../database/db';
 import { ReportsService } from '../reports/reports.service';
-import { type ReportKind, REPORT_FIGURE, assertMay, can } from '../security/permissions';
-import type { Session } from '../security/session.guard';
+import { type ReportKind } from '../common/interfaces/report-kind.interface';
+import { REPORT_FIGURE, assertMay, can } from '../common/permissions';
+import type { Session } from '../common/interfaces/session.interface';
 import type { ExportListDto } from './dto/export-list.dto';
 import type { ExportRequestDto } from './dto/export-request.dto';
 

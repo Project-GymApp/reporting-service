@@ -4,7 +4,7 @@ import { join, relative } from 'node:path';
 /**
  * Rules held as code (research R-502, R-504, R-508): no DELETE; no table but
  * `exports` and its identifiers-only queue; clients only through withTenant() or asSystem(), and asSystem()
- * only where no single gym applies; sources reached only through src/sources;
+ * only where no single gym applies; sources reached only through src/clients;
  * and no source called while a transaction is open (001 FR-242).
  */
 const SRC = join(__dirname, '..', '..', 'src');
@@ -60,15 +60,19 @@ describe('architecture', () => {
 
   it('uses asSystem only in the export worker, the retention sweeper and readiness', () => {
     const users = sources.filter(({ path, text }) => path !== 'database/db.ts' && /\basSystem\(/.test(text)).map((s) => s.path).sort();
-    expect(users).toEqual(['exports/export-retention.sweeper.ts', 'exports/export.worker.ts', 'health/health.controller.ts']);
+    expect(users).toEqual(['exports/export-retention.sweeper.ts', 'exports/export.worker.ts', 'health/database-health.indicator.ts']);
   });
 
-  it('reaches other services only through src/sources', () => {
-    expect(sources.filter(({ path, text }) => !path.startsWith('sources/') && /\bfetch\(/.test(text)).map((s) => s.path)).toEqual([]);
+  it('reaches other services only through src/clients, over HttpService', () => {
+    expect(
+      sources
+        .filter(({ path, text }) => !path.startsWith('clients/') && /(\bfetch\(|@nestjs\/axios|from 'axios')/.test(text))
+        .map((s) => s.path),
+    ).toEqual([]);
   });
 
   it('calls no source inside a transaction (001 FR-242)', () => {
-    const outbound = /\b(sources\.|this\.sources\b|this\.reports\.build|getJson\(|fetch\()/;
+    const outbound = /\b(this\.(people|organization|billing|audit|reader|http)\b|this\.reports\.build|tokens\.token\(|fetch\()/;
     const offenders = sources.flatMap(({ path, text }) =>
       callBodies(text, /\b(withTenant|asSystem)\(/g).filter((b) => outbound.test(b)).map(() => path));
     expect(offenders).toEqual([]);

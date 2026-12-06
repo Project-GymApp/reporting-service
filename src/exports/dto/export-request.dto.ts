@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsIn, IsOptional, ValidateNested } from 'class-validator';
-import type { ReportKind } from '../../security/permissions';
+import type { ReportKind } from '../../common/interfaces/report-kind.interface';
 import { ExportFiltersDto } from './export-filters.dto';
 
 /** A request to export one report in one format. */

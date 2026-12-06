@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 import ExcelJS from 'exceljs';
 import PDFDocument from 'pdfkit';
 import type { Report } from '../reports/interfaces/report.interface';
-import type { ReportKind } from '../security/permissions';
-import type { Money } from '../sources/sources';
+import type { ReportKind } from '../common/interfaces/report-kind.interface';
+import type { Money } from '../clients/interfaces/billing.interface';
 
 interface Column {
   readonly header: string;

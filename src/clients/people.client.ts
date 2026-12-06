@@ -1,0 +1,38 @@
+import { Injectable } from '@nestjs/common';
+import type { Page } from './interfaces/page.interface';
+import type { ClientCount, ClientRow, Names } from './interfaces/people.interface';
+import { qs } from './query-string';
+import { SourceReader } from './source-reader.service';
+
+const SUMMARY_BATCH = 500;
+
+/** People's client lists, counts and the names of clients and staff. */
+@Injectable()
+export class PeopleClient {
+  constructor(private readonly reader: SourceReader) {}
+
+  /** C3, batched by 500. Unknown ids are simply absent. */
+  async names(tenantId: string, clientIds: string[], staffIds: string[], timeoutMs: number): Promise<Names> {
+    const out: Names = { clients: new Map(), staff: new Map() };
+    const c = [...new Set(clientIds)];
+    const s = [...new Set(staffIds)];
+    for (let i = 0; i < Math.max(c.length, s.length); i += SUMMARY_BATCH) {
+      const body = { clientIds: c.slice(i, i + SUMMARY_BATCH), staffIds: s.slice(i, i + SUMMARY_BATCH) };
+      const r = await this.reader.read<{ clients?: Array<{ clientId: string; displayName: string }>; staff?: Array<{ staffId: string; displayName: string }> }>(
+        'people', '/internal/v1/people/summaries', tenantId, timeoutMs, { body });
+      for (const x of r.clients ?? []) out.clients.set(x.clientId, x.displayName);
+      for (const x of r.staff ?? []) out.staff.set(x.staffId, x.displayName);
+    }
+    return out;
+  }
+
+  /** C22 list. */
+  clients(tenantId: string, q: { status?: string; mainBranchId?: string; cursor?: string; limit?: number }, timeoutMs: number): Promise<Page<ClientRow>> {
+    return this.reader.read('people', `/internal/v1/clients${qs(q)}`, tenantId, timeoutMs);
+  }
+
+  /** C22 counts. */
+  clientCounts(tenantId: string, groupBy: 'mainBranch' | 'none', timeoutMs: number): Promise<{ groups: ClientCount[] }> {
+    return this.reader.read('people', `/internal/v1/clients/counts${qs({ groupBy })}`, tenantId, timeoutMs);
+  }
+}

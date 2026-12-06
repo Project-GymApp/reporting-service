@@ -1,4 +1,4 @@
-import type { Period } from '../../periods/period';
+import type { Period } from '../../periods/interfaces/period.interface';
 
 /** What a report is built from: the filters, and the period already resolved. */
 export interface ReportInput {

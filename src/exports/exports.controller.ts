@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
-import { type AuthenticatedRequest, Authenticated } from '../security/session.guard';
+import { type AuthenticatedRequest } from '../common/interfaces/session.interface';
+import { Authenticated } from '../common/decorators/authenticated.decorator';
 import { ExportListDto } from './dto/export-list.dto';
 import { ExportRequestDto } from './dto/export-request.dto';
 import { ExportsService } from './exports.service';

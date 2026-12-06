@@ -1,5 +1,6 @@
 import { Controller, Get, Query, Req } from '@nestjs/common';
-import { type AuthenticatedRequest, Authenticated } from '../security/session.guard';
+import { type AuthenticatedRequest } from '../common/interfaces/session.interface';
+import { Authenticated } from '../common/decorators/authenticated.decorator';
 import { DashboardService } from './dashboard.service';
 import { DashboardQueryDto } from './dto/dashboard-query.dto';
 
