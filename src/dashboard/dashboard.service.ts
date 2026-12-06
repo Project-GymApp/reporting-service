@@ -19,7 +19,7 @@ const ENDING_SOON_DAYS = 7;
 const ACTIVITY_ITEMS = 20;
 
 /**
- * The gym at a glance (US1, FR-001-FR-003, research R-505, R-506). Each card is
+ * The gym at a glance. Each card is
  * composed on its own, in parallel, within one deadline; a card whose source
  * cannot answer in time is `available: false` with no value - never zero. A
  * card the session may not see is left out, not refused.

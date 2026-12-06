@@ -21,11 +21,15 @@ NestJS 11 on Node 24 · PostgreSQL through `pg` (no ORM), for exports only · `j
 src/
   dashboard/   GET /dashboard - five cards, each composed on its own with its own timeout
   reports/     payments, memberships, clients, branches - one row set each, shared by screen and export
-  exports/     request, list, state, download; the background worker; Excel and PDF rendering; retention
-  sources/     every outbound contract (C3, C6, C15-C17, C22-C26) and this service's own C21 tokens
+  exports/     request, list, state, download; the background worker; Excel and PDF rendering; retention;
+               the Export and ExportJob entities
+  clients/     one client per source over HttpService (C3, C6, C15-C17, C22-C26), answers read through
+               DTOs; this service's own C21 tokens
   periods/     from/to dates in the gym's timezone
-  security/    session guard, the permission-per-figure table
-  database/  health/  observability/  common/  config/
+  common/      session guard, the permission-per-figure table, errors, validation
+  security/    Auth's key set
+  database/    TenantTransaction (run/system), the TypeORM data source, migrations
+  health/  observability/  config/
 migrations/    001 roles · 002 exports · 003 export_jobs (the worker's untenanted queue)
 openapi/       reporting.yaml - the staff API, checked against the routes by tests/contract
 ```

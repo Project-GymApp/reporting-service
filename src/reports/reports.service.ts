@@ -18,9 +18,9 @@ import type { Report } from './interfaces/report.interface';
 const ENDING_SOON_DAYS = 7;
 
 /**
- * The four basic reports (US2, FR-004-FR-007). Each is one row set, built here
- * and nowhere else, used by the screen (a page) and by exports (every row), so
- * the two cannot disagree (FR-010). Figures come from their owners; names are
+ * The four basic reports. Each is one row set, built here and nowhere else,
+ * used by the screen (a page) and by exports (every row), so the two cannot
+ * disagree. Figures come from their owners; names are
  * labels - without People a report shows identifiers and says so.
  */
 @Injectable()
@@ -36,7 +36,7 @@ export class ReportsService {
     return this.config.get('REPORT_TIMEOUT_MS', { infer: true });
   }
 
-  /** The period in the gym's timezone (C6 with the session) - for screens and for export requests. */
+  /** The period in the gym's timezone, asked of Organization with the session - for screens and for export requests. */
   async period(s: Session, from?: string, to?: string): Promise<Period> {
     const c = await this.organization.configuration(s.tenantId, s.token, this.timeout);
     return resolvePeriod(c.timezone, from, to);
@@ -126,7 +126,7 @@ export class ReportsService {
     ]);
     return {
       report: 'CLIENTS',
-      // Clarification Q2: exactly these fields - never a document, contact, birth date or custom field,
+      // Exactly these fields - never a document, contact, birth date or custom field,
       // whatever a source might send.
       rows: page.items.map((c) => {
         const m = active.get(c.clientId);
@@ -154,7 +154,7 @@ export class ReportsService {
       this.billing.revenue(t, { from: p.fromInstant, to: p.toInstant, groupBy: 'branch' }, this.timeout),
     ]);
     const enrollments: number[] = [];
-    // One branch after another: tens of branches, bounded load (FR-012).
+    // One branch after another: tens of branches, bounded load.
     for (const b of branches) {
       enrollments.push((await this.billing.enrollments(t, { from: p.fromInstant, to: p.toInstant, branchId: b.branchId, limit: 1 }, this.timeout)).count);
     }
@@ -166,7 +166,7 @@ export class ReportsService {
       newEnrollments: enrollments[i],
       revenue: sortMoney(revenue.groups.filter((g) => g.key === b.branchId).map(({ currency, total }) => ({ currency, total }))),
     }));
-    // Revenue a source could not attribute to a known branch is shown, never dropped (FR-006).
+    // Revenue a source could not attribute to a known branch is shown, never dropped.
     const known = new Set(branches.map((b) => b.branchId));
     const unattributed = revenue.groups.filter((g) => !known.has(String(g.key)));
     if (unattributed.length) {

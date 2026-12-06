@@ -8,8 +8,8 @@ import { ClientsModule } from './clients/clients.module';
 import { Keys } from './security/keys.service';
 
 /**
- * Everything the two listeners share, built once (as 004-008): the
- * configuration, the pool, Auth's key set, this service's own service-token
+ * Everything the two listeners share, built once: the
+ * configuration, the database, Auth's key set, this service's own service-token
  * client, the sources, the report builder, the export worker and retention
  * sweeper, and the metrics registry. No broker.
  */

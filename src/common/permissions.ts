@@ -3,7 +3,7 @@ import type { Figure } from './interfaces/figure.interface';
 import type { Session } from './interfaces/session.interface';
 
 /**
- * Clarification Q1, research R-505: every figure needs the permission that shows
+ * Every figure needs the permission that shows
  * the same data where it comes from - all of them, when it combines several.
  * The service tokens Reporting calls its sources with carry no staff
  * permission, so this table, here, is the only place the rule is enforced.

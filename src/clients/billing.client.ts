@@ -17,32 +17,32 @@ const SUMMARY_BATCH = 500;
 export class BillingClient {
   constructor(private readonly reader: SourceReader) {}
 
-  /** C15. */
+  /** Memberships ending within the period. */
   expiring(tenantId: string, q: { from: string; to: string; branchId?: string; cursor?: string; limit?: number }, timeoutMs: number): Promise<Page<Expiring>> {
     return this.reader.read(ExpiringPageDto, 'billing', `/internal/v1/memberships/expiring${qs(q)}`, tenantId, timeoutMs);
   }
 
-  /** C16 payments, with branch of sale and staff (009 amendment). */
+  /** Payments, with their branch of sale and the staff member who took them. */
   payments(tenantId: string, q: { from: string; to: string; branchId?: string; cursor?: string; limit?: number }, timeoutMs: number): Promise<Page<PaymentRow>> {
     return this.reader.read(PaymentPageDto, 'billing', `/internal/v1/payments${qs(q)}`, tenantId, timeoutMs);
   }
 
-  /** C16 revenue, per currency; `branch` is the branch of sale (Clarification Q3). */
+  /** Revenue per currency; `branch` groups by branch of sale. */
   revenue(tenantId: string, q: { from: string; to: string; branchId?: string; groupBy: 'method' | 'branch' | 'none' }, timeoutMs: number): Promise<Revenue> {
     return this.reader.read(RevenueDto, 'billing', `/internal/v1/revenue/summary${qs({ ...q, perCurrency: true })}`, tenantId, timeoutMs);
   }
 
-  /** C24. */
+  /** The period's enrollments. */
   enrollments(tenantId: string, q: { from: string; to: string; branchId?: string; cursor?: string; limit?: number }, timeoutMs: number): Promise<Enrollments> {
     return this.reader.read(EnrollmentsDto, 'billing', `/internal/v1/enrollments${qs(q)}`, tenantId, timeoutMs);
   }
 
-  /** C25. */
+  /** Enrollments, renewals, endings and expiries per plan. */
   movements(tenantId: string, q: { from: string; to: string; branchId?: string }, timeoutMs: number): Promise<{ groups: Movement[] }> {
     return this.reader.read(MovementsDto, 'billing', `/internal/v1/memberships/movements${qs({ ...q, groupBy: 'plan' })}`, tenantId, timeoutMs);
   }
 
-  /** C26, batched by 500. */
+  /** The active membership of each client asked about, batched by 500. */
   async activeMemberships(tenantId: string, clientIds: string[], timeoutMs: number): Promise<Map<string, ActiveMembership>> {
     const out = new Map<string, ActiveMembership>();
     for (let i = 0; i < clientIds.length; i += SUMMARY_BATCH) {

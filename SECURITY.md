@@ -5,7 +5,7 @@
   field. People's C22 sends no more than that, and the report builders copy named fields only, so a
   source that sent more would still not leak it (`tests/integration/reports.spec.ts`).
 - **Permissions per figure.** The service tokens this service calls its sources with carry no staff
-  permission, so `src/security/permissions.ts` (research R-505) is the only place the rule lives: every
+  permission, so `src/common/permissions.ts` (research R-505) is the only place the rule lives: every
   figure needs the permission that shows the same data at its source - all of them when it combines
   several. A card the session may not see is absent; a report or export without its permissions is `403`;
   a download checks them again with the current session, not the requester's.

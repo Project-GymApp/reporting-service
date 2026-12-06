@@ -13,13 +13,13 @@ import { Metrics } from '../observability/metrics';
 import { ServiceTokenDto } from './dto/service-token.dto';
 
 /**
- * This service's own C21 tokens (008 research R-405, reused by 009 R-504): a `private_key_jwt`
+ * This service's own service tokens: a `private_key_jwt`
  * assertion signed with this service's key proves it is `reporting`; Auth
  * answers with a 5-minute token for one audience. One token is cached per
  * audience and renewed a minute before it expires; concurrent callers share
  * one request. While Auth is down the cached token is used until it expires;
  * after that outbound calls fail closed (`503`), exactly as if the callee
- * were down (001 C21).
+ * were down.
  *
  * The private key is read from a file once; it is never logged and never
  * leaves this process.
@@ -81,7 +81,7 @@ export class ServiceTokenClient {
     } catch (err) {
       this.metrics.source('auth', 'unavailable');
       this.log.warn('no service token from Auth', { detail: `${audience}: ${errorCode(err)}` });
-      // Still valid, though due for renewal: keep using it (001 C21).
+      // Still valid, though due for renewal: keep using it.
       if (cached && cached.expiresAt > now) return cached.token;
       throw ApiError.dependencyUnavailable();
     }

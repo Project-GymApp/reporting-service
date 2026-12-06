@@ -14,7 +14,7 @@ import { HealthModule } from './health/health.module';
 import { correlationMiddleware } from './observability/correlation';
 
 /**
- * Two listeners (research R-501), each its own Nest application over the one
+ * Two listeners, each its own Nest application over the one
  * core:
  *
  * - 8088  `/api/v1/dashboard`, `/api/v1/reports`, `/api/v1/exports` (staff)

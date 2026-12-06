@@ -6,7 +6,7 @@ export class ApiError extends Error {
     readonly title: string,
     readonly detail?: string,
     readonly fields: readonly string[] = [],
-    /** Figures the caller needs to act, e.g. the new total (research R-415). Never request values. */
+    /** Figures the caller needs to act on the refusal. Never request values. */
     readonly extra: Record<string, unknown> = {},
   ) {
     super(title);
@@ -32,19 +32,6 @@ export class ApiError extends Error {
   /** A rule refused the request; `slug` names which. */
   static conflict(slug: string, title: string, extra: Record<string, unknown> = {}): ApiError {
     return new ApiError(409, slug, title, undefined, [], extra);
-  }
-
-  static unprocessable(slug: string, title: string): ApiError {
-    return new ApiError(422, slug, title);
-  }
-
-  /** The If-Match version is stale: someone changed it first (research R-311). */
-  static preconditionFailed(): ApiError {
-    return new ApiError(412, 'version-mismatch', 'Changed since it was read');
-  }
-
-  static preconditionRequired(): ApiError {
-    return new ApiError(428, 'if-match-required', 'If-Match is required');
   }
 
   static dependencyUnavailable(): ApiError {

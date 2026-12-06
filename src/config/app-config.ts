@@ -17,23 +17,23 @@ export class AppConfig {
   @IsUrl() DATABASE_URL!: string;
   @IsUrl() MIGRATION_DATABASE_URL!: string;
 
-  // --- Staff sessions verified against Auth's key set; this service's own C21 tokens.
+  // --- Staff sessions verified against Auth's key set; this service's own service tokens.
   @IsUrl() AUTH_JWKS_URL!: string;
   @IsUrl() AUTH_TOKEN_URL!: string;
   @IsString() @MinLength(1) REPORTING_SERVICE_KEY_FILE!: string;
   @IsString() @MinLength(1) REPORTING_SERVICE_KEY_ID!: string;
 
-  // --- The sources (contracts/sources.md).
+  // --- The sources.
   @IsUrl() PEOPLE_BASE_URL!: string;
   @IsUrl() ORGANIZATION_BASE_URL!: string;
   @IsUrl() BILLING_BASE_URL!: string;
   @IsUrl() AUDIT_BASE_URL!: string;
-  /** A dashboard card's budget (research R-506). */
+  /** A dashboard card's budget. */
   @PositiveInt() CARD_TIMEOUT_MS = 2500;
-  /** A report's or export's call to a source (001: Reporting composition, 10 s, no retry). */
+  /** A report's or export's call to a source: one attempt, no retry. */
   @PositiveInt() REPORT_TIMEOUT_MS = 10_000;
 
-  // --- Exports (research R-508, R-510).
+  // --- Exports.
   @PositiveInt() EXPORT_POLL_MS = 2000;
   @PositiveInt() EXPORT_MAX_ROWS = 50_000;
   @PositiveInt() EXPORT_RETENTION_DAYS = 7;

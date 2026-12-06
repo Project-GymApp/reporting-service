@@ -4,9 +4,9 @@ import { TenantTransaction } from '../database/tenant-transaction.service';
 
 /**
  * Ready when this service's own database answers and no export has been running
- * for more than 10 minutes (research R-508): a stuck worker shows here. The
+ * for more than 10 minutes: a stuck worker shows here. The
  * sources are not part of readiness - with them down, figures are shown
- * unavailable (FR-018). A failure carries no detail.
+ * unavailable. A failure carries no detail.
  */
 const OVERDUE = "interval '10 minutes'";
 

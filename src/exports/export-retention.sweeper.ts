@@ -7,7 +7,7 @@ import { Export } from './entities/export.entity';
 import { ExportJob } from './entities/export-job.entity';
 
 /**
- * FR-011, research R-510: a file is kept for the retention after it is ready,
+ * A file is kept for the retention after it is ready,
  * then removed - `file = NULL, state = EXPIRED` - and its record stays. The
  * application role has no DELETE.
  */

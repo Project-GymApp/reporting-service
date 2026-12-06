@@ -14,7 +14,7 @@ const SUMMARY_BATCH = 500;
 export class PeopleClient {
   constructor(private readonly reader: SourceReader) {}
 
-  /** C3, batched by 500. Unknown ids are simply absent. */
+  /** Names of clients and staff, batched by 500. Unknown ids are simply absent. */
   async names(tenantId: string, clientIds: string[], staffIds: string[], timeoutMs: number): Promise<Names> {
     const out: Names = { clients: new Map(), staff: new Map() };
     const c = [...new Set(clientIds)];
@@ -28,12 +28,12 @@ export class PeopleClient {
     return out;
   }
 
-  /** C22 list. */
+  /** A page of the gym's clients. */
   clients(tenantId: string, q: { status?: string; mainBranchId?: string; cursor?: string; limit?: number }, timeoutMs: number): Promise<Page<ClientRow>> {
     return this.reader.read(ClientPageDto, 'people', `/internal/v1/clients${qs(q)}`, tenantId, timeoutMs);
   }
 
-  /** C22 counts. */
+  /** Client counts, per main branch or overall. */
   clientCounts(tenantId: string, groupBy: 'mainBranch' | 'none', timeoutMs: number): Promise<{ groups: ClientCount[] }> {
     return this.reader.read(ClientCountsDto, 'people', `/internal/v1/clients/counts${qs({ groupBy })}`, tenantId, timeoutMs);
   }

@@ -10,7 +10,7 @@ import { SourceReader } from './source-reader.service';
 export class AuditClient {
   constructor(private readonly reader: SourceReader) {}
 
-  /** C17. */
+  /** The gym's recent activity. */
   activity(tenantId: string, limit: number, timeoutMs: number): Promise<Page<Activity>> {
     return this.reader.read(ActivityPageDto, 'audit', `/internal/v1/activity${qs({ limit })}`, tenantId, timeoutMs);
   }

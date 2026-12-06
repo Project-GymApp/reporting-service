@@ -32,9 +32,8 @@ const view = (e: Export) => ({
 });
 
 /**
- * Taking a report out of Virtue (US3, FR-008-FR-011). A request is checked,
- * its period resolved now (an export may run after the session has expired -
- * research R-507), recorded and answered at once; the worker produces the file.
+ * Taking a report out of Virtue. A request is checked, its period resolved
+ * now (an export may run after the session has expired), recorded and answered at once; the worker produces the file.
  * The download checks permissions again, with the current session.
  */
 @Injectable()
@@ -51,7 +50,7 @@ export class ExportsService {
     const parameters: ExportParameters = {
       filters: { branchId: f.branchId, status: f.status, mainBranchId: f.mainBranchId },
       period,
-      // What the requester may see now is what the file holds (Q1).
+      // What the requester may see now is what the file holds.
       withNames: dto.report !== 'MEMBERSHIPS' || can(s, 'membershipsReportNames'),
     };
     const id = randomUUID();

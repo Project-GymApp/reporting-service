@@ -14,13 +14,13 @@ import { ExportRenderer } from './export-renderer.service';
 import type { ExportParameters } from './interfaces/export-parameters.interface';
 
 /**
- * Produces exports in the background (research R-508). Work is found across
+ * Produces exports in the background. Work is found across
  * gyms in the untenanted `export_jobs` (identifiers and times only); each is
  * claimed, built and stored inside its own gym's scope. One runs per gym at a
  * time - the partial unique index on RUNNING is the guarantee - with up to four
- * gyms worked at once; an export's source
- * pages are fetched one after another, so exports never crowd out sales
- * (FR-012). A source failing fails the export with no file (FR-010). A claim
+ * gyms worked at once; an export's source pages are fetched one after
+ * another, so exports never crowd out sales. A source failing fails the
+ * export with no file. A claim
  * older than 10 minutes belonged to a worker that vanished and is taken again.
  */
 const STALE = "interval '10 minutes'";

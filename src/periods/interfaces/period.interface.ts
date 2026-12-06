@@ -1,7 +1,7 @@
 /**
  * A period as staff say it - dates, both inclusive, in the gym's timezone - and
- * as the sources take it: instants, `from` inclusive, `to` exclusive (research
- * R-507). Default: the current month. Computed once; an export keeps the
+ * as the sources take it: instants, `from` inclusive, `to` exclusive.
+ * Default: the current month. Computed once; an export keeps the
  * result, so it never needs the timezone again.
  */
 export interface Period {

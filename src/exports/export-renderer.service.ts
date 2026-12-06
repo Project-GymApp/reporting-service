@@ -34,7 +34,7 @@ const COLUMNS: Record<ReportKind, Column[]> = {
     { header: 'Finalizadas', width: 12, value: (r) => r.ended as number },
     { header: 'Vencidas', width: 10, value: (r) => r.expired as number },
   ],
-  // Clarification Q2: exactly these - no document, contact, birth date or custom field.
+  // Exactly these - no document, contact, birth date or custom field.
   CLIENTS: [
     { header: 'Nombre', width: 28, value: (r) => text(r.name) },
     { header: 'Estado', width: 10, value: (r) => (r.status === 'ACTIVE' ? 'Activo' : 'Inactivo') },
@@ -67,8 +67,8 @@ function totals(kind: ReportKind, report: Report): Money[] {
 }
 
 /**
- * A report as a file (research R-509): the same row set the screen shows
- * (FR-010), one column spec per report, rendered as `.xlsx` or PDF. Money stays
+ * A report as a file: the same row set the screen shows,
+ * one column spec per report, rendered as `.xlsx` or PDF. Money stays
  * a number with two decimals; totals are per currency, never added together.
  */
 @Injectable()

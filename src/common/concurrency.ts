@@ -1,18 +1,5 @@
 import { ApiError } from './errors/api-error';
 
-/**
- * Optimistic concurrency (research R-311). A read returns the row's version as
- * an ETag; a change must send it back as If-Match. Missing is 428.
- */
-export function ifMatch(header: string | undefined): number {
-  if (header === undefined) throw ApiError.preconditionRequired();
-  const m = /^(?:W\/)?"?(\d{1,9})"?$/.exec(header.trim());
-  if (!m) throw ApiError.preconditionFailed();
-  return Number(m[1]);
-}
-
-export const etag = (version: number): string => `"${version}"`;
-
 /** Opaque keyset cursors: [sortKey, id], base64url. */
 export function encodeCursor(key: string, id: string): string {
   return Buffer.from(JSON.stringify([key, id])).toString('base64url');
@@ -29,6 +16,5 @@ export function decodeCursor(text: string | undefined): [string, string] | undef
   throw ApiError.badRequest(['cursor']);
 }
 
-/** PostgreSQL error codes this service turns into answers. */
+/** The PostgreSQL error code of a failed query, if it has one. */
 export const pgCode = (err: unknown): string | undefined => (err as { code?: string })?.code;
-export const pgConstraint = (err: unknown): string | undefined => (err as { constraint?: string })?.constraint;
