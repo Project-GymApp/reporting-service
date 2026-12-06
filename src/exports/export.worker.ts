@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { pgCode } from '../common/concurrency';
 import type { AppConfig } from '../config/app-config';
-import { asSystem, withTenant } from '../database/db';
+import { TenantTransaction } from '../database/tenant-transaction.service';
 import { Logger, errorCode } from '../observability/logging';
 import { Metrics } from '../observability/metrics';
 import type { Period } from '../periods/interfaces/period.interface';
@@ -52,6 +52,7 @@ export class ExportWorker {
     private readonly config: ConfigService<AppConfig, true>,
     private readonly metrics: Metrics,
     private readonly renderer: ExportRenderer,
+    private readonly tx: TenantTransaction,
   ) {}
 
   start(intervalMs: number): void {
@@ -68,8 +69,8 @@ export class ExportWorker {
     if (this.running) return;
     this.running = true;
     try {
-      const { rows } = await asSystem((tx) =>
-        tx.query<Job>(
+      const rows = await this.tx.system((em) =>
+        em.query<Job[]>(
           `SELECT j.export_id, j.tenant_id FROM export_jobs j
             WHERE j.done_at IS NULL AND (j.started_at IS NULL OR j.started_at < now() - ${STALE})
               AND NOT EXISTS (SELECT 1 FROM export_jobs r
@@ -111,20 +112,20 @@ export class ExportWorker {
       outcome = { failure: err instanceof TooLarge ? 'too-large' : 'source-unavailable' };
       this.log.warn('export failed', { tenantId: job.tenant_id, detail: outcome.failure });
     }
-    await withTenant(job.tenant_id, async (tx) => {
+    await this.tx.run(job.tenant_id, async (em) => {
       if ('file' in outcome) {
-        await tx.query(
+        await em.query(
           `UPDATE exports SET state = 'READY', file = $3, file_name = $4, row_count = $5, completed_at = now()
             WHERE id = $1 AND state = 'RUNNING' AND started_at = $2::timestamptz`,
           [job.export_id, claimed.claim, outcome.file, outcome.name, outcome.rows],
         );
       } else {
-        await tx.query(
+        await em.query(
           `UPDATE exports SET state = 'FAILED', failure = $3, completed_at = now() WHERE id = $1 AND state = 'RUNNING' AND started_at = $2::timestamptz`,
           [job.export_id, claimed.claim, outcome.failure],
         );
       }
-      await tx.query('UPDATE export_jobs SET done_at = now() WHERE export_id = $1', [job.export_id]);
+      await em.query('UPDATE export_jobs SET done_at = now() WHERE export_id = $1', [job.export_id]);
     });
     this.metrics.exported(kind, format, 'file' in outcome ? 'ready' : 'failed');
   }
@@ -132,8 +133,9 @@ export class ExportWorker {
   /** PENDING, or RUNNING under a vanished worker, becomes ours; another export of the gym running means not now. */
   private async claim(job: Job): Promise<Claimed | null> {
     try {
-      return await withTenant(job.tenant_id, async (tx) => {
-        const { rows } = await tx.query<Claimed>(
+      return await this.tx.run(job.tenant_id, async (em) => {
+        // An UPDATE answers its returned rows and its count.
+        const [rows] = await em.query<[Claimed[], number]>(
           `UPDATE exports SET state = 'RUNNING', started_at = now(), file = NULL
             WHERE id = $1 AND (state = 'PENDING' OR (state = 'RUNNING' AND started_at < now() - ${STALE}))
             RETURNING report, format, parameters, started_at::text AS claim`,
@@ -141,14 +143,14 @@ export class ExportWorker {
         );
         if (!rows[0]) {
           // Finished or expired already: close its job so it is not looked at again.
-          await tx.query(
+          await em.query(
             `UPDATE export_jobs SET done_at = now() WHERE export_id = $1 AND done_at IS NULL
                AND EXISTS (SELECT 1 FROM exports WHERE id = $1 AND state IN ('READY', 'FAILED', 'EXPIRED'))`,
             [job.export_id],
           );
           return null;
         }
-        await tx.query('UPDATE export_jobs SET started_at = now() WHERE export_id = $1', [job.export_id]);
+        await em.query('UPDATE export_jobs SET started_at = now() WHERE export_id = $1', [job.export_id]);
         return rows[0];
       });
     } catch (err) {

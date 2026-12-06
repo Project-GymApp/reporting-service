@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { decodeCursor, encodeCursor } from '../common/concurrency';
 import { ApiError } from '../common/errors/api-error';
-import { withTenant } from '../database/db';
+import { TenantTransaction } from '../database/tenant-transaction.service';
 import { ReportsService } from '../reports/reports.service';
 import { type ReportKind } from '../common/interfaces/report-kind.interface';
 import { REPORT_FIGURE, assertMay, can } from '../common/permissions';
@@ -42,9 +42,13 @@ const COLUMNS = 'id, report, format, state, failure, requested_by_staff_id, requ
  * its period resolved now (an export may run after the session has expired -
  * research R-507), recorded and answered at once; the worker produces the file.
  * The download checks permissions again, with the current session.
- */@Injectable()
+ */
+@Injectable()
 export class ExportsService {
-  constructor(private readonly reports: ReportsService) {}
+  constructor(
+    private readonly reports: ReportsService,
+    private readonly tx: TenantTransaction,
+  ) {}
 
   async request(s: Session, dto: ExportRequestDto) {
     assertMay(s, REPORT_FIGURE[dto.report]);
@@ -57,12 +61,12 @@ export class ExportsService {
       withNames: dto.report !== 'MEMBERSHIPS' || can(s, 'membershipsReportNames'),
     };
     const id = randomUUID();
-    await withTenant(s.tenantId, async (tx) => {
-      await tx.query(
+    await this.tx.run(s.tenantId, async (em) => {
+      await em.query(
         `INSERT INTO exports (id, tenant_id, requested_by_staff_id, report, format, parameters) VALUES ($1, $2, $3, $4, $5, $6)`,
         [id, s.tenantId, s.staffId, dto.report, dto.format, JSON.stringify(parameters)],
       );
-      await tx.query('INSERT INTO export_jobs (export_id, tenant_id) VALUES ($1, $2)', [id, s.tenantId]);
+      await em.query('INSERT INTO export_jobs (export_id, tenant_id) VALUES ($1, $2)', [id, s.tenantId]);
     });
     return { exportId: id, state: 'PENDING' };
   }
@@ -72,8 +76,8 @@ export class ExportsService {
     const limit = q.limit ?? 50;
     const after = decodeCursor(q.cursor);
     const visible = (Object.keys(REPORT_FIGURE) as ReportKind[]).filter((k) => can(s, REPORT_FIGURE[k]));
-    return withTenant(s.tenantId, async (tx) => {
-      const { rows } = await tx.query<Row>(
+    return this.tx.run(s.tenantId, async (em) => {
+      const rows = await em.query<Row[]>(
         `SELECT ${COLUMNS} FROM exports
           WHERE report = ANY($1::text[]) AND ($2::timestamptz IS NULL OR (requested_at, id) < ($2, $3::uuid))
           ORDER BY requested_at DESC, id DESC LIMIT $4`,
@@ -94,13 +98,13 @@ export class ExportsService {
     if (row.state === 'EXPIRED') throw new ApiError(410, 'expired', 'This export has expired; export the report again');
     if (row.state === 'FAILED') throw ApiError.conflict('export-failed', 'This export failed', { failure: row.failure });
     if (row.state !== 'READY') throw ApiError.conflict('not-ready', 'This export is not ready yet');
-    const { rows } = await withTenant(s.tenantId, (tx) => tx.query<{ file: Buffer }>('SELECT file FROM exports WHERE id = $1', [id]));
+    const rows = await this.tx.run(s.tenantId, (em) => em.query<{ file: Buffer }[]>('SELECT file FROM exports WHERE id = $1', [id]));
     return { name: row.file_name!, format: row.format, file: rows[0].file };
   }
 
   /** Unknown, or another gym's - one answer; then the permission for its report. */
   private async find(s: Session, id: string): Promise<Row> {
-    const { rows } = await withTenant(s.tenantId, (tx) => tx.query<Row>(`SELECT ${COLUMNS} FROM exports WHERE id = $1`, [id]));
+    const rows = await this.tx.run(s.tenantId, (em) => em.query<Row[]>(`SELECT ${COLUMNS} FROM exports WHERE id = $1`, [id]));
     if (!rows[0]) throw ApiError.notFound();
     assertMay(s, REPORT_FIGURE[rows[0].report]);
     return rows[0];

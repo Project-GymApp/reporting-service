@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { HealthIndicatorService } from '@nestjs/terminus';
-import { asSystem } from '../database/db';
+import { TenantTransaction } from '../database/tenant-transaction.service';
 
 /**
  * Ready when this service's own database answers and no export has been running
@@ -12,13 +12,16 @@ const OVERDUE = "interval '10 minutes'";
 
 @Injectable()
 export class DatabaseHealthIndicator {
-  constructor(private readonly indicator: HealthIndicatorService) {}
+  constructor(
+    private readonly indicator: HealthIndicatorService,
+    private readonly tx: TenantTransaction,
+  ) {}
 
   async isHealthy(key: string) {
     const check = this.indicator.check(key);
     try {
-      const { rows } = await asSystem((tx) =>
-        tx.query<{ overdue: boolean }>(
+      const rows = await this.tx.system((em) =>
+        em.query<{ overdue: boolean }[]>(
           `SELECT EXISTS (SELECT 1 FROM export_jobs
                            WHERE done_at IS NULL AND started_at < now() - ${OVERDUE}) AS overdue`,
         ),

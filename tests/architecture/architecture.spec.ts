@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 
 /**
  * Rules held as code (research R-502, R-504, R-508): no DELETE; no table but
- * `exports` and its identifiers-only queue; clients only through withTenant() or asSystem(), and asSystem()
+ * `exports` and its identifiers-only queue; clients only through TenantTransaction's run() or system(), and system()
  * only where no single gym applies; sources reached only through src/clients;
  * and no source called while a transaction is open (001 FR-242).
  */
@@ -58,8 +58,8 @@ describe('architecture', () => {
     expect(sources.filter(({ text }) => /@(Delete|All)\(/.test(text)).map((s) => s.path)).toEqual([]);
   });
 
-  it('uses asSystem only in the export worker, the retention sweeper and readiness', () => {
-    const users = sources.filter(({ path, text }) => path !== 'database/db.ts' && /\basSystem\(/.test(text)).map((s) => s.path).sort();
+  it('opens a transaction without a tenant only in the export worker, the retention sweeper and readiness', () => {
+    const users = sources.filter(({ text }) => /\.system\(/.test(text)).map((s) => s.path).sort();
     expect(users).toEqual(['exports/export-retention.sweeper.ts', 'exports/export.worker.ts', 'health/database-health.indicator.ts']);
   });
 
@@ -74,7 +74,7 @@ describe('architecture', () => {
   it('calls no source inside a transaction (001 FR-242)', () => {
     const outbound = /\b(this\.(people|organization|billing|audit|reader|http)\b|this\.reports\.build|tokens\.token\(|fetch\()/;
     const offenders = sources.flatMap(({ path, text }) =>
-      callBodies(text, /\b(withTenant|asSystem)\(/g).filter((b) => outbound.test(b)).map(() => path));
+      callBodies(text, /\bthis\.tx\.(run|system)\(/g).filter((b) => outbound.test(b)).map(() => path));
     expect(offenders).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 import { Module, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config/app-config';
+import { DatabaseModule } from '../database/database.module';
 import { ObservabilityModule } from '../observability/observability.module';
 import { ReportsService } from '../reports/reports.service';
 import { ExportRenderer } from './export-renderer.service';
@@ -8,7 +9,7 @@ import { RetentionSweeper } from './export-retention.sweeper';
 import { ExportWorker } from './export.worker';
 
 /** The worker and the sweeper, once per process, in the core; stopped before the pool closes. */
-@Module({ imports: [ObservabilityModule], providers: [ReportsService, ExportWorker, ExportRenderer, RetentionSweeper], exports: [ReportsService, ExportWorker] })
+@Module({ imports: [ObservabilityModule, DatabaseModule], providers: [ReportsService, ExportWorker, ExportRenderer, RetentionSweeper], exports: [ReportsService, ExportWorker] })
 export class ExportsBackgroundModule implements OnApplicationBootstrap, OnModuleDestroy {
   constructor(
     private readonly worker: ExportWorker,
