@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { BranchRow, Configuration } from './interfaces/organization.interface';
+import { BranchPageDto } from './dto/branch-page.dto';
+import { ConfigurationDto } from './dto/configuration.dto';
 import type { Page } from './interfaces/page.interface';
 import { qs } from './query-string';
 import { SourceReader } from './source-reader.service';
@@ -11,11 +13,11 @@ export class OrganizationClient {
 
   /** C6, with the staff session (001 C21). */
   configuration(tenantId: string, session: string, timeoutMs: number): Promise<Configuration> {
-    return this.reader.read('organization', '/internal/v1/configuration', tenantId, timeoutMs, { session });
+    return this.reader.read(ConfigurationDto, 'organization', '/internal/v1/configuration', tenantId, timeoutMs, { session });
   }
 
   /** C23. */
   branches(tenantId: string, cursor: string | undefined, timeoutMs: number): Promise<Page<BranchRow>> {
-    return this.reader.read('organization', `/internal/v1/branches${qs({ limit: 200, cursor })}`, tenantId, timeoutMs);
+    return this.reader.read(BranchPageDto, 'organization', `/internal/v1/branches${qs({ limit: 200, cursor })}`, tenantId, timeoutMs);
   }
 }

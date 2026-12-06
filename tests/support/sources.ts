@@ -23,6 +23,8 @@ export class FakeSources {
   private server?: Server;
   port = 0;
   readonly down = new Set<Source>();
+  /** Sources that answer 200 with a body that is not their contract's. */
+  readonly garbled = new Set<Source>();
   readonly slow = new Map<Source, number>();
   readonly seen: Seen[] = [];
   /** Requests being answered now, and the most at once since last reset, per source. */
@@ -82,6 +84,7 @@ export class FakeSources {
     const body = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
     const json = (status: number, payload?: unknown) =>
       void res.writeHead(status, { 'content-type': 'application/json' }).end(payload === undefined ? '' : JSON.stringify(payload));
+    if (this.garbled.has(source)) return json(200, { items: 'not a list' });
 
     let claims: Record<string, unknown> = {};
     try {

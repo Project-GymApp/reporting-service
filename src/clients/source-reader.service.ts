@@ -1,8 +1,10 @@
 import { HttpService } from '@nestjs/axios';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { ClassConstructor } from 'class-transformer';
 import { firstValueFrom } from 'rxjs';
 import { ApiError } from '../common/errors/api-error';
+import { ValidationFailed, parseAs } from '../common/validation/parse-as';
 import type { AppConfig } from '../config/app-config';
 import { outboundTraceparent } from '../observability/correlation';
 import { Logger, errorCode } from '../observability/logging';
@@ -16,7 +18,8 @@ import { ServiceTokenClient } from './service-token.client';
  * Every call names the gym in `X-Virtue-Tenant-Id` with a service token for
  * the source's audience - except where the staff session is forwarded. One
  * attempt within the caller's timeout: Reporting degrades instead of retrying.
- * No answer, a 5xx, or anything but a 200 is `503 dependency-unavailable`.
+ * No answer, a 5xx, anything but a 200, or a 200 whose body cannot be read as
+ * the expected answer is `503 dependency-unavailable`.
  * Never called inside a transaction.
  */
 @Injectable()
@@ -31,7 +34,7 @@ export class SourceReader {
   ) {}
 
   /** `session` is a staff session to forward instead of a service token; a `body` makes it a POST. */
-  async read<T>(source: Source, path: string, tenantId: string, timeoutMs: number, opts: { session?: string; body?: unknown } = {}): Promise<T> {
+  async read<T extends object>(dto: ClassConstructor<T>, source: Source, path: string, tenantId: string, timeoutMs: number, opts: { session?: string; body?: unknown } = {}): Promise<T> {
     let answer: Answer;
     try {
       const authorization = `Bearer ${opts.session ?? (await this.tokens.token(source))}`;
@@ -47,8 +50,17 @@ export class SourceReader {
       this.metrics.source(source, 'refused');
       throw ApiError.dependencyUnavailable();
     }
+    let body: T;
+    try {
+      body = parseAs(dto, answer.body);
+    } catch (err) {
+      if (!(err instanceof ValidationFailed)) throw err;
+      this.metrics.source(source, 'refused');
+      this.log.warn(`${source} answer unreadable`, { detail: err.fields.join(', ') });
+      throw ApiError.dependencyUnavailable();
+    }
     this.metrics.source(source, 'ok');
-    return answer.body as T;
+    return body;
   }
 
   private base(source: Source): string {

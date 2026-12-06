@@ -30,6 +30,19 @@ describe('dashboard with a source down', () => {
     }
   });
 
+  it('a source answering what cannot be read is as if down: its card unavailable, the rest shown', async () => {
+    const gym = await Gym.open(service);
+    service.sources.garbled.add('audit');
+    try {
+      const res = await gym.call('GET', '/api/v1/dashboard');
+      expect(res.status).toBe(200);
+      expect(res.body.cards.recentActivity).toEqual({ available: false, scope: expect.any(String) });
+      expect(res.body.cards.activeClients.available).toBe(true);
+    } finally {
+      service.sources.garbled.clear();
+    }
+  });
+
   it('a source slower than the card budget is unavailable, and the dashboard still answers within 3 s', async () => {
     const gym = await Gym.open(service);
     service.sources.slow.set('billing', 2500);

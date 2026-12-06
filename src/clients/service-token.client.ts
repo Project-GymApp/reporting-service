@@ -6,9 +6,11 @@ import { ConfigService } from '@nestjs/config';
 import { type KeyLike, SignJWT, importPKCS8 } from 'jose';
 import { firstValueFrom } from 'rxjs';
 import { ApiError } from '../common/errors/api-error';
+import { parseAs } from '../common/validation/parse-as';
 import type { AppConfig } from '../config/app-config';
 import { Logger, errorCode } from '../observability/logging';
 import { Metrics } from '../observability/metrics';
+import { ServiceTokenDto } from './dto/service-token.dto';
 
 /**
  * This service's own C21 tokens (008 research R-405, reused by 009 R-504): a `private_key_jwt`
@@ -71,11 +73,8 @@ export class ServiceTokenClient {
           signal: AbortSignal.timeout(this.config.get('CARD_TIMEOUT_MS', { infer: true })),
         }),
       );
-      const data: unknown = res.data;
-      const body = (typeof data === 'object' && data !== null ? data : {}) as { access_token?: unknown; expires_in?: unknown };
-      if (res.status < 200 || res.status >= 300 || typeof body.access_token !== 'string' || typeof body.expires_in !== 'number') {
-        throw new Error(`token endpoint answered ${res.status}`);
-      }
+      if (res.status < 200 || res.status >= 300) throw new Error(`token endpoint answered ${res.status}`);
+      const body = parseAs(ServiceTokenDto, res.data);
       this.metrics.source('auth', 'ok');
       this.cache.set(audience, { token: body.access_token, expiresAt: now + body.expires_in * 1000 });
       return body.access_token;

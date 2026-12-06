@@ -1,12 +1,11 @@
 import { type CanActivate, type ExecutionContext, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
+import { isUUID } from 'class-validator';
 import { jwtVerify } from 'jose';
 import { setContextTenant } from '../../observability/correlation';
 import { Keys } from '../../security/keys.service';
 import { ApiError } from '../errors/api-error';
 import type { Session } from '../interfaces/session.interface';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Staff sessions (001 tokens.md). The gym comes from the verified token's
@@ -35,8 +34,8 @@ export class SessionGuard implements CanActivate {
     }
     const { tenant, staff, perms, token_use: tokenUse } = payload as Record<string, unknown>;
     if (tokenUse !== undefined) throw ApiError.unauthorized();
-    if (typeof tenant !== 'string' || !UUID.test(tenant)) throw ApiError.unauthorized();
-    if (typeof staff !== 'string' || !UUID.test(staff)) throw ApiError.unauthorized();
+    if (typeof tenant !== 'string' || !isUUID(tenant, 'loose')) throw ApiError.unauthorized();
+    if (typeof staff !== 'string' || !isUUID(staff, 'loose')) throw ApiError.unauthorized();
 
     req.auth = {
       tenantId: tenant.toLowerCase(),
