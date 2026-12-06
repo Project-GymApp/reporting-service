@@ -19,7 +19,7 @@ const outside = all.filter((f) => !f.path.startsWith('database/'));
 const named = (re: RegExp, set = outside) => set.filter((f) => re.test(f.text)).map((f) => f.path).sort();
 
 /** Files allowed to write SQL by hand, each call commented with why. */
-const RAW_SQL: string[] = ['exports/export-retention.sweeper.ts', 'exports/export.worker.ts', 'exports/exports.service.ts', 'health/database-health.indicator.ts'];
+const RAW_SQL: string[] = ['health/database-health.indicator.ts'];
 
 describe('architecture: database access', () => {
   it('found the source tree', () => {

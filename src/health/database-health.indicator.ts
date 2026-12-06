@@ -20,6 +20,7 @@ export class DatabaseHealthIndicator {
   async isHealthy(key: string) {
     const check = this.indicator.check(key);
     try {
+      // raw SQL: readiness is one EXISTS.
       const rows = await this.tx.system((em) =>
         em.query<{ overdue: boolean }[]>(
           `SELECT EXISTS (SELECT 1 FROM export_jobs
