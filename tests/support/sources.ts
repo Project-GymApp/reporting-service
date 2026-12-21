@@ -40,7 +40,7 @@ export class FakeSources {
   readonly memberships: Membership[] = [];
   readonly payments: Payment[] = [];
   readonly enrollments: Enrollment[] = [];
-  readonly activity = new Map<string, Array<{ id: string; action: string; actorType: 'STAFF' | 'SYSTEM'; staffId: string | null; description: string; occurredAt: string }>>();
+  readonly activity = new Map<string, Array<{ id: string; action: string; actorType: 'STAFF' | 'SYSTEM' | 'CLIENT' | 'VIRTUE'; staffId: string | null; description: string; occurredAt: string }>>();
 
   static async start(): Promise<FakeSources> {
     const f = new FakeSources();

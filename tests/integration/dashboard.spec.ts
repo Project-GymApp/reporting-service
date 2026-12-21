@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Gym } from '../support/gym';
 import { RunningService } from '../support/service';
 
@@ -21,6 +22,22 @@ describe('dashboard', () => {
     expect(c.recentActivity.available).toBe(true);
     expect(c.recentActivity.items.map((i: { description: string }) => i.description)).toEqual(['Pago registrado (1)', 'Pago registrado (2)', 'Pago registrado (3)']);
     expect(c.recentActivity.items[0].staffName).toBe('Laura Recepción');
+  });
+
+  it('keeps the activity card when a client or Virtue made one of the entries', async () => {
+    const gym = await Gym.open(service);
+    const entry = (actorType: 'CLIENT' | 'VIRTUE', description: string, occurredAt: string) =>
+      ({ id: randomUUID(), action: 'any.thing.happened', actorType, staffId: null, description, occurredAt });
+    service.sources.activity.get(gym.tenantId)!.push(
+      entry('CLIENT', 'Reserva hecha', '2999-01-02T00:00:00.000Z'),
+      entry('VIRTUE', 'Gimnasio suspendido', '2999-01-01T00:00:00.000Z'),
+    );
+    const { recentActivity } = (await gym.call('GET', '/api/v1/dashboard')).body.cards;
+    expect(recentActivity.available).toBe(true);
+    expect(recentActivity.items.slice(0, 2)).toMatchObject([
+      { actorType: 'CLIENT', staffName: null },
+      { actorType: 'VIRTUE', staffName: null },
+    ]);
   });
 
   it('restricted to a branch: attributable cards narrow, activity says it is gym-wide', async () => {
