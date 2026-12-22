@@ -18,7 +18,7 @@ paths:
       security: [{ session: [] }]
       parameters: [{ $ref: '#/components/parameters/from' }, { $ref: '#/components/parameters/to' }, { $ref: '#/components/parameters/branchId' }]
       responses:
-        '200': { description: '{ period, branchId, cards: { activeClients, endingSoon, revenue, newEnrollments, recentActivity } } - each card { available, scope, value|items|totals } with no value when unavailable' }
+        '200': { description: '{ period, branchId, cards: { activeClients, endingSoon, revenue, newEnrollments, recentActivity } } - each card { available, scope, value|items|totals } with no value when unavailable; an item of recentActivity is { occurredAt, action, description, actorType STAFF|CLIENT|VIRTUE|SYSTEM, staffId, staffName }, and what Virtue did never says which operator' }
         '400': { $ref: '#/components/responses/Problem' }
         '401': { $ref: '#/components/responses/Problem' }
 
