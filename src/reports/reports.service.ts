@@ -70,7 +70,7 @@ export class ReportsService {
       : { items: await all((cursor) => this.billing.payments(t, { ...q, cursor, limit: 200 }, this.timeout), paging.maxRows), nextCursor: null };
     const [revenue, names, branches] = await Promise.all([
       this.billing.revenue(t, { ...q, groupBy: 'method' }, this.timeout),
-      this.names(t, page.items.map((r) => r.clientId), page.items.map((r) => r.receivedByStaffId)),
+      this.names(t, page.items.map((r) => r.clientId), page.items.flatMap((r) => r.receivedByStaffId ?? [])),
       this.branchNames(t),
     ]);
     return {
@@ -79,7 +79,7 @@ export class ReportsService {
         paidAt: r.paidAt, receiptNumber: r.receiptNumber, clientId: r.clientId, clientName: names?.clients.get(r.clientId) ?? null,
         amount: r.amount, currency: r.currency, paymentMethodName: r.paymentMethodName,
         branchId: r.branchId, branchName: r.branchId ? (branches?.get(r.branchId)?.name ?? null) : null,
-        receivedByStaffId: r.receivedByStaffId, staffName: names?.staff.get(r.receivedByStaffId) ?? null,
+        receivedByStaffId: r.receivedByStaffId, staffName: r.receivedByStaffId ? (names?.staff.get(r.receivedByStaffId) ?? null) : null,
       })),
       totals: {
         all: sortMoney(revenue.totals),

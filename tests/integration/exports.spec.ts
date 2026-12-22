@@ -44,6 +44,15 @@ describe('exports', () => {
     expect([rows[3][0], rows[3][3], rows[3][4]]).toEqual(['Total', 290000, 'COP']);
   });
 
+  it('says a payment made online was received online (017)', async () => {
+    const gym = await Gym.open(service);
+    for (const p of service.sources.payments) if (p.tenantId === gym.tenantId) p.receivedByStaffId = null;
+    const req = await gym.call('POST', '/api/v1/exports', { report: 'PAYMENTS', format: 'XLSX' });
+    await ready(gym, req.body.exportId);
+    const rows = await sheet((await gym.call('GET', `/api/v1/exports/${req.body.exportId}/file`)).raw);
+    expect(rows.slice(1, 4).map((r) => r[7])).toEqual(['En línea', 'En línea', 'En línea']);
+  });
+
   it('produces a PDF for every report', async () => {
     const gym = await Gym.open(service);
     for (const report of ['PAYMENTS', 'MEMBERSHIPS', 'CLIENTS', 'BRANCHES']) {

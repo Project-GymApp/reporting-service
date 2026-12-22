@@ -11,7 +11,7 @@ export interface PaymentRow {
   paidAt: string;
   paymentMethodName: string;
   branchId: string | null;
-  receivedByStaffId: string;
+  receivedByStaffId: string | null;
   receiptNumber: number;
 }
 export interface Money {

@@ -7,7 +7,7 @@ export type Source = 'people' | 'organization' | 'billing' | 'audit';
 
 export interface Client { tenantId: string; displayName: string; status: 'ACTIVE' | 'INACTIVE'; mainBranchId: string | null; registrationDate: string }
 export interface Membership { tenantId: string; membershipId: string; clientId: string; planName: string; origin: 'ENROLLMENT' | 'RENEWAL'; startsAt: string; endsAt: string; status: 'ACTIVE' | 'EXPIRED' | 'ENDED'; endedAt?: string; soldAtBranchId: string }
-export interface Payment { tenantId: string; paymentId: string; clientId: string; amount: number; currency: string; paidAt: string; paymentMethodName: string; branchId: string | null; receivedByStaffId: string; receiptNumber: number }
+export interface Payment { tenantId: string; paymentId: string; clientId: string; amount: number; currency: string; paidAt: string; paymentMethodName: string; branchId: string | null; receivedByStaffId: string | null; receiptNumber: number }
 export interface Enrollment { tenantId: string; enrollmentId: string; clientId: string; branchId: string; enrolledAt: string }
 
 export interface Seen { source: Source; method: string; path: string; authorization?: string; tenant?: string }

@@ -24,6 +24,16 @@ describe('reports', () => {
       });
     });
 
+    it('a payment made online has nobody who received it (017)', async () => {
+      const gym = await Gym.open(service);
+      const [paid] = service.sources.payments.filter((p) => p.tenantId === gym.tenantId);
+      Object.assign(paid, { paymentMethodName: 'Pago en línea', receivedByStaffId: null });
+      const r = (await gym.call('GET', '/api/v1/reports/payments')).body;
+      expect(r.namesAvailable).toBe(true);
+      expect(r.rows.find((x: { paymentMethodName: string }) => x.paymentMethodName === 'Pago en línea')).toMatchObject({ receivedByStaffId: null, staffName: null, clientName: expect.any(String) });
+      expect(r.rows.filter((x: { staffName: string | null }) => x.staffName === 'Laura Recepción')).toHaveLength(2);
+    });
+
     it('filters by branch of sale and pages', async () => {
       const gym = await Gym.open(service);
       const sur = (await gym.call('GET', `/api/v1/reports/payments?branchId=${gym.sur}`)).body;

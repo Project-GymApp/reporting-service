@@ -25,7 +25,7 @@ const COLUMNS: Record<ReportKind, Column[]> = {
     { header: 'Moneda', width: 8, value: (r) => text(r.currency) },
     { header: 'Método', width: 14, value: (r) => text(r.paymentMethodName) },
     { header: 'Sede', width: 18, value: (r) => text(r.branchName ?? r.branchId) },
-    { header: 'Recibió', width: 22, value: (r) => text(r.staffName ?? r.receivedByStaffId) },
+    { header: 'Recibió', width: 22, value: (r) => text(r.staffName ?? r.receivedByStaffId ?? 'En línea') },
   ],
   MEMBERSHIPS: [
     { header: 'Plan', width: 26, value: (r) => text(r.planName) },

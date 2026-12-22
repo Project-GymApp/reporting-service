@@ -8,6 +8,6 @@ export class PaymentRowDto {
   @IsString() paidAt!: string;
   @IsString() paymentMethodName!: string;
   @IsOptional() @IsString() branchId!: string | null;
-  @IsString() receivedByStaffId!: string;
+  @IsOptional() @IsString() receivedByStaffId!: string | null;
   @IsInt() receiptNumber!: number;
 }
