@@ -9,12 +9,10 @@ import { SourceReader } from './source-reader.service';
 
 const SUMMARY_BATCH = 500;
 
-/** People's client lists, counts and the names of clients and staff. */
 @Injectable()
 export class PeopleClient {
   constructor(private readonly reader: SourceReader) {}
 
-  /** Names of clients and staff, batched by 500. Unknown ids are simply absent. */
   async names(tenantId: string, clientIds: string[], staffIds: string[], timeoutMs: number): Promise<Names> {
     const out: Names = { clients: new Map(), staff: new Map() };
     const c = [...new Set(clientIds)];
@@ -28,12 +26,10 @@ export class PeopleClient {
     return out;
   }
 
-  /** A page of the gym's clients. */
   clients(tenantId: string, q: { status?: string; mainBranchId?: string; cursor?: string; limit?: number }, timeoutMs: number): Promise<Page<ClientRow>> {
     return this.reader.read(ClientPageDto, 'people', `/internal/v1/clients${qs(q)}`, tenantId, timeoutMs);
   }
 
-  /** Client counts, per main branch or overall. */
   clientCounts(tenantId: string, groupBy: 'mainBranch' | 'none', timeoutMs: number): Promise<{ groups: ClientCount[] }> {
     return this.reader.read(ClientCountsDto, 'people', `/internal/v1/clients/counts${qs({ groupBy })}`, tenantId, timeoutMs);
   }

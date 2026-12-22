@@ -1,4 +1,3 @@
-/** What Membership & Billing answers. */
 export interface Expiring {
   membershipId: string;
   clientId: string;

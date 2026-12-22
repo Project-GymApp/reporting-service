@@ -4,28 +4,21 @@ import { RunningService } from '../support/service';
 import type { Seen, Source } from '../support/sources';
 import { waitFor } from '../support/wait';
 
-/**
- * contracts/sources.md: every request this service sends - on the dashboard, every report and an export -
- * is one of the contracts listed there, with that contract's credential and the gym in X-Virtue-Tenant-Id.
- * A service token carries audience = the owner, subject reporting, and only scopes of C21's rows for it;
- * C6 alone carries the staff session forwarded.
- */
 const CONTRACTS: Record<string, string> = {
-  'people POST /internal/v1/people/summaries': 'people:person-summaries', // C3
-  'people GET /internal/v1/clients': 'people:clients-list', // C22
-  'people GET /internal/v1/clients/counts': 'people:clients-list', // C22
-  'organization GET /internal/v1/configuration': 'session', // C6
-  'organization GET /internal/v1/branches': 'organization:branches-list', // C23
-  'billing GET /internal/v1/memberships/expiring': 'billing:expiring-memberships', // C15
-  'billing GET /internal/v1/payments': 'billing:payments', // C16
-  'billing GET /internal/v1/revenue/summary': 'billing:payments', // C16
-  'billing GET /internal/v1/enrollments': 'billing:enrollments', // C24
-  'billing GET /internal/v1/memberships/movements': 'billing:movements', // C25
-  'billing POST /internal/v1/clients/active-memberships': 'billing:client-memberships', // C26
-  'audit GET /internal/v1/activity': 'audit:activity-read', // C17
+  'people POST /internal/v1/people/summaries': 'people:person-summaries',
+  'people GET /internal/v1/clients': 'people:clients-list',
+  'people GET /internal/v1/clients/counts': 'people:clients-list',
+  'organization GET /internal/v1/configuration': 'session',
+  'organization GET /internal/v1/branches': 'organization:branches-list',
+  'billing GET /internal/v1/memberships/expiring': 'billing:expiring-memberships',
+  'billing GET /internal/v1/payments': 'billing:payments',
+  'billing GET /internal/v1/revenue/summary': 'billing:payments',
+  'billing GET /internal/v1/enrollments': 'billing:enrollments',
+  'billing GET /internal/v1/memberships/movements': 'billing:movements',
+  'billing POST /internal/v1/clients/active-memberships': 'billing:client-memberships',
+  'audit GET /internal/v1/activity': 'audit:activity-read',
 };
 
-/** C21's rows for `reporting`. */
 const GRANTED: Record<Source, string[]> = {
   people: ['people:person-summaries', 'people:clients-list'],
   organization: ['organization:branches-list'],

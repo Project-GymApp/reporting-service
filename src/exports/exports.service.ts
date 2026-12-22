@@ -14,7 +14,6 @@ import { Export } from './entities/export.entity';
 import { ExportJob } from './entities/export-job.entity';
 import type { ExportParameters } from './interfaces/export-parameters.interface';
 
-/** What a listing reads: never the file, never the parameters. */
 const LISTED = ['id', 'report', 'format', 'state', 'failure', 'requestedByStaffId', 'requestedAt', 'completedAt', 'rowCount', 'fileName'].map((f) => `e.${f}`);
 
 const listed = (em: EntityManager) => em.createQueryBuilder(Export, 'e').select(LISTED);
@@ -31,11 +30,6 @@ const view = (e: Export) => ({
   rowCount: e.rowCount,
 });
 
-/**
- * Taking a report out of Virtue. A request is checked, its period resolved
- * now (an export may run after the session has expired), recorded and answered at once; the worker produces the file.
- * The download checks permissions again, with the current session.
- */
 @Injectable()
 export class ExportsService {
   constructor(
@@ -50,7 +44,6 @@ export class ExportsService {
     const parameters: ExportParameters = {
       filters: { branchId: f.branchId, status: f.status, mainBranchId: f.mainBranchId },
       period,
-      // What the requester may see now is what the file holds.
       withNames: dto.report !== 'MEMBERSHIPS' || can(s, 'membershipsReportNames'),
     };
     const id = randomUUID();
@@ -61,7 +54,6 @@ export class ExportsService {
     return { exportId: id, state: 'PENDING' };
   }
 
-  /** The gym's exports the session may see, newest first. */
   async list(s: Session, q: ExportListDto) {
     const limit = q.limit ?? 50;
     const after = decodeCursor(q.cursor);
@@ -89,7 +81,6 @@ export class ExportsService {
     return { name: row.fileName!, format: row.format, file: stored!.file! };
   }
 
-  /** Unknown, or another gym's - one answer; then the permission for its report. */
   private async find(s: Session, id: string): Promise<Export> {
     const row = await this.tx.run(s.tenantId, (em) => listed(em).where('e.id = :id', { id }).getOne());
     if (!row) throw ApiError.notFound();

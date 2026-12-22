@@ -1,6 +1,5 @@
 import type { Page } from './interfaces/page.interface';
 
-/** Every page of a paged source, one after another so the load stays bounded, up to `max` items. */
 export async function all<T>(fetch: (cursor: string | undefined) => Promise<Page<T>>, max: number): Promise<T[]> {
   const out: T[] = [];
   let cursor: string | undefined;

@@ -5,16 +5,6 @@ import { ALL_PERMS } from './tokens';
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
 const daysAhead = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
 
-/**
- * A gym in the stand-ins, with an owner's session (every permission this
- * service checks) and a known world, all of it this month:
- *
- * - branches Norte and Sur; clients Ana and Beto (Norte), Caro (Sur) active, Dani (Sur) inactive
- * - memberships: Ana ends in 3 days, Caro in 5 (both enrollments), Beto in 20 (a renewal),
- *   Dani's expired a minute ago
- * - payments: Ana 170000 Efectivo (Norte), Beto 120000 Nequi (Norte), Caro 200000 Efectivo (Sur)
- * - enrollments: Ana (Norte), Caro (Sur); three activity entries
- */
 export class Gym {
   readonly tenantId = randomUUID();
   readonly staffId = randomUUID();

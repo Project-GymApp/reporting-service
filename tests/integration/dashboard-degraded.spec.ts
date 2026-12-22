@@ -1,7 +1,6 @@
 import { Gym } from '../support/gym';
 import { RunningService } from '../support/service';
 
-/** US1 AS-4, FR-003, SC-001, SC-007: a card whose source cannot answer is unavailable - never zero. */
 describe('dashboard with a source down', () => {
   let service: RunningService;
   beforeAll(async () => (service = await RunningService.start()));

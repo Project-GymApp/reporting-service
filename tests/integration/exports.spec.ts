@@ -4,7 +4,6 @@ import { Gym } from '../support/gym';
 import { RunningService } from '../support/service';
 import { waitFor } from '../support/wait';
 
-/** US3, FR-008-FR-012: a report leaves Virtue as a file, produced in the background. */
 describe('exports', () => {
   let service: RunningService;
   beforeAll(async () => (service = await RunningService.start({ EXPORT_MAX_ROWS: '5' })));
@@ -133,7 +132,6 @@ describe('exports', () => {
     const gym = await Gym.open(service);
     const req = await gym.call('POST', '/api/v1/exports', { report: 'CLIENTS', format: 'XLSX' });
     await ready(gym, req.body.exportId);
-    // As if a worker had claimed it 11 minutes ago and died.
     await asOwner(`UPDATE exports SET state = 'RUNNING', file = NULL, file_name = NULL, row_count = NULL, started_at = now() - interval '11 minutes' WHERE id = $1`, [req.body.exportId]);
     await asOwner(`UPDATE export_jobs SET done_at = NULL, started_at = now() - interval '11 minutes' WHERE export_id = $1`, [req.body.exportId]);
     expect(await ready(gym, req.body.exportId)).toMatchObject({ state: 'READY' });

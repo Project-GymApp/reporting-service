@@ -8,7 +8,6 @@ import { ExportsService } from './exports.service';
 
 const TYPES = { XLSX: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', PDF: 'application/pdf' } as const;
 
-/** The staff's exports: request, list, status and download. */
 @Controller('api/v1/exports')
 export class ExportsController {
   constructor(private readonly exportsService: ExportsService) {}

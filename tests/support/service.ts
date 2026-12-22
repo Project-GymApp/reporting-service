@@ -5,7 +5,6 @@ import { appUrl, ownerUrl } from './db';
 import { FakeSources } from './sources';
 import { TestIssuer } from './tokens';
 
-/** One running instance with its own Auth stand-in and stand-ins for every source. */
 export class RunningService {
   private constructor(
     readonly core: INestApplicationContext,

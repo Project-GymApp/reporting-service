@@ -1,4 +1,3 @@
-/** A refusal with a fixed slug and title; the filter turns it into the error shape. */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -6,7 +5,6 @@ export class ApiError extends Error {
     readonly title: string,
     readonly detail?: string,
     readonly fields: readonly string[] = [],
-    /** Figures the caller needs to act on the refusal. Never request values. */
     readonly extra: Record<string, unknown> = {},
   ) {
     super(title);
@@ -24,12 +22,10 @@ export class ApiError extends Error {
     return new ApiError(400, 'bad-request', 'Malformed request', undefined, fields);
   }
 
-  /** Unknown, or another gym's - indistinguishable on purpose. */
   static notFound(): ApiError {
     return new ApiError(404, 'not-found', 'Not found');
   }
 
-  /** A rule refused the request; `slug` names which. */
   static conflict(slug: string, title: string, extra: Record<string, unknown> = {}): ApiError {
     return new ApiError(409, slug, title, undefined, [], extra);
   }

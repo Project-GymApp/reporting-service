@@ -9,7 +9,6 @@ import { ReportQueryDto } from './dto/report-query.dto';
 import type { ReportInput } from './interfaces/report-input.interface';
 import { ReportsService } from './reports.service';
 
-/** The four report screens: a page of rows each, after the permission for its figure. */
 @Controller('api/v1/reports')
 export class ReportsController {
   constructor(

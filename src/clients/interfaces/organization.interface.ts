@@ -1,4 +1,3 @@
-/** What Organization answers. */
 export interface BranchRow {
   branchId: string;
   name: string;

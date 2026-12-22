@@ -2,7 +2,6 @@ import { Column, Entity, PrimaryColumn } from 'typeorm';
 import type { ReportKind } from '../../common/interfaces/report-kind.interface';
 import type { ExportParameters } from '../interfaces/export-parameters.interface';
 
-/** `exports`: a file exists exactly while the export is READY, and at most one per gym is RUNNING. */
 @Entity('exports')
 export class Export {
   @PrimaryColumn('uuid') id!: string;

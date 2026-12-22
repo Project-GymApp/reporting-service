@@ -6,11 +6,6 @@ import { Logger, errorCode } from '../observability/logging';
 import { Export } from './entities/export.entity';
 import { ExportJob } from './entities/export-job.entity';
 
-/**
- * A file is kept for the retention after it is ready,
- * then removed - `file = NULL, state = EXPIRED` - and its record stays. The
- * application role has no DELETE.
- */
 @Injectable()
 export class RetentionSweeper {
   private timer?: NodeJS.Timeout;

@@ -3,13 +3,6 @@ import type { AddressInfo } from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { decodeJwt } from 'jose';
 
-/**
- * Stand-ins for every contract Reporting reads (contracts/sources.md), on one
- * port under four prefixes. Each answers like its owner: a service token for its
- * audience with the gym in `X-Virtue-Tenant-Id`, or - for C6 - a forwarded staff
- * session. Another gym's records never appear. A test sets the world per gym and
- * the failures (`down`, `slow`), and reads what was asked (`seen`).
- */
 export type Source = 'people' | 'organization' | 'billing' | 'audit';
 
 export interface Client { tenantId: string; displayName: string; status: 'ACTIVE' | 'INACTIVE'; mainBranchId: string | null; registrationDate: string }
@@ -23,14 +16,11 @@ export class FakeSources {
   private server?: Server;
   port = 0;
   readonly down = new Set<Source>();
-  /** Sources that answer 200 with a body that is not their contract's. */
   readonly garbled = new Set<Source>();
   readonly slow = new Map<Source, number>();
   readonly seen: Seen[] = [];
-  /** Requests being answered now, and the most at once since last reset, per source. */
   readonly inFlight = new Map<Source, number>();
   readonly maxInFlight = new Map<Source, number>();
-  /** Extra fields People would never send under C22 - Reporting must still drop them (Q2). */
   leakContactFields = false;
 
   readonly clients = new Map<string, Client>();
@@ -44,7 +34,6 @@ export class FakeSources {
 
   static async start(): Promise<FakeSources> {
     const f = new FakeSources();
-    // A caller that gives up on a slow answer aborts the request: nothing to answer then.
     const server = createServer((req, res) => {
       const source = (req.url ?? '/').split('/')[1] as Source;
       const now = (f.inFlight.get(source) ?? 0) + 1;
@@ -213,8 +202,6 @@ export class FakeSources {
     }
     return json(404);
   }
-
-  // --- World builders ---------------------------------------------------------------
 
   branch(tenantId: string, name: string, status = 'ACTIVE'): string {
     const id = randomUUID();

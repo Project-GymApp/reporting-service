@@ -1,7 +1,6 @@
 import { IsIn, IsOptional, IsString } from 'class-validator';
 import type { Activity } from '../interfaces/audit.interface';
 
-/** One entry of the gym's recent activity. */
 export class ActivityDto {
   @IsString() id!: string;
   @IsString() action!: string;

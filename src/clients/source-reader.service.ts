@@ -13,15 +13,6 @@ import type { Answer } from './interfaces/answer.interface';
 import type { Source } from './interfaces/source.interface';
 import { ServiceTokenClient } from './service-token.client';
 
-/**
- * One read from another service's contract, shared by the four source clients.
- * Every call names the gym in `X-Virtue-Tenant-Id` with a service token for
- * the source's audience - except where the staff session is forwarded. One
- * attempt within the caller's timeout: Reporting degrades instead of retrying.
- * No answer, a 5xx, anything but a 200, or a 200 whose body cannot be read as
- * the expected answer is `503 dependency-unavailable`.
- * Never called inside a transaction.
- */
 @Injectable()
 export class SourceReader {
   private readonly log = new Logger('dependency');
@@ -33,7 +24,6 @@ export class SourceReader {
     private readonly metrics: Metrics,
   ) {}
 
-  /** `session` is a staff session to forward instead of a service token; a `body` makes it a POST. */
   async read<T extends object>(dto: ClassConstructor<T>, source: Source, path: string, tenantId: string, timeoutMs: number, opts: { session?: string; body?: unknown } = {}): Promise<T> {
     let answer: Answer;
     try {

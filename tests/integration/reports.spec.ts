@@ -1,7 +1,6 @@
 import { Gym } from '../support/gym';
 import { RunningService } from '../support/service';
 
-/** US2, FR-004-FR-007: basic reports, on screen, reconciling with their sources. */
 describe('reports', () => {
   let service: RunningService;
   beforeAll(async () => (service = await RunningService.start()));
@@ -104,7 +103,6 @@ describe('reports', () => {
       { branchId: gym.norte, name: 'Sede Norte', status: 'ACTIVE', activeClients: 2, newEnrollments: 1, revenue: [{ currency: 'COP', total: 290000 }] },
       { branchId: gym.sur, name: 'Sede Sur', status: 'ACTIVE', activeClients: 1, newEnrollments: 1, revenue: [{ currency: 'COP', total: 200000 }] },
     ]);
-    // A client moving branch moves no revenue: it is counted where the sale was made (Q3).
     service.sources.clients.get(gym.ids.ana)!.mainBranchId = gym.sur;
     const after = (await gym.call('GET', '/api/v1/reports/branches')).body;
     expect(after.rows.map((x: { revenue: unknown }) => x.revenue)).toEqual(r.rows.map((x: { revenue: unknown }) => x.revenue));

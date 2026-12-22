@@ -12,7 +12,6 @@ describe('periods (research R-507)', () => {
   });
 
   it('a month boundary at local midnight, not UTC', () => {
-    // 22:00 on Nov 30 in Bogota is already Dec 1 in UTC; the month is still November.
     expect(resolvePeriod(BOGOTA, undefined, undefined, new Date('2026-12-01T03:00:00Z')).from).toBe('2026-11-01');
   });
 

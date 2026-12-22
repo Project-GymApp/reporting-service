@@ -45,6 +45,16 @@ openapi/       reporting.yaml - the staff API, checked against the routes by tes
 5. **A DELETE** - in a grant, a statement or a route. An expired file is `file = NULL, state = EXPIRED`.
 6. **A source call inside a transaction.** `tests/architecture/`.
 
+## Reasons the code does not show
+
+The code carries no comments (constitution, Principle X). What a change here could break without noticing:
+
+- **Service tokens fail closed.** One token is cached per audience and renewed a minute early; concurrent callers share one request. With Auth down the cached token is used until it expires, then outbound calls answer `503`.
+- **Logs keep an allowlist of fields.** Anything not on the list is dropped, and the logger is given identifiers, never an event. A failed health check or a wrong setting is reported without its value: a driver error can name hosts and roles.
+- **The partial unique index on running exports is what allows one per gym.** Picking work takes no row lock; the claim is the guard. A claim older than 10 minutes belonged to a worker that vanished.
+- **An export's period is resolved when it is requested,** because it may run after the session has expired. The download checks permissions again.
+- **Local time is converted in two passes** (`src/periods/duration.ts`): the offset at the first guess may differ from the one at the wall time.
+
 ## Local development
 
 ```bash

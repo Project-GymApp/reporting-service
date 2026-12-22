@@ -4,7 +4,6 @@ import { Gym } from '../support/gym';
 import { RunningService } from '../support/service';
 import { waitFor } from '../support/wait';
 
-/** SC-001, SC-005, FR-012: the dashboard in under 3 s; a 10,000-row export in under 2 minutes, one request at a time. */
 describe('performance', () => {
   let service: RunningService;
   beforeAll(async () => (service = await RunningService.start({ CARD_TIMEOUT_MS: '2500' })));
@@ -45,7 +44,6 @@ describe('performance', () => {
 
     expect(done).toMatchObject({ state: 'READY', rowCount: 10_000 });
     expect(took).toBeLessThan(120_000);
-    // FR-012: Billing is never asked twice at once by an export.
     expect(service.sources.maxInFlight.get('billing')).toBe(1);
 
     const file = await fetch(`${service.base}/api/v1/exports/${req.body.exportId}/file`, { headers: { authorization: `Bearer ${gym.token}` } });

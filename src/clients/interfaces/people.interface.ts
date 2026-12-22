@@ -1,4 +1,3 @@
-/** What People answers. */
 export interface ClientRow {
   clientId: string;
   displayName: string;

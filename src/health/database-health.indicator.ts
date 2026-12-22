@@ -2,12 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { HealthIndicatorService } from '@nestjs/terminus';
 import { TenantTransaction } from '../database/tenant-transaction.service';
 
-/**
- * Ready when this service's own database answers and no export has been running
- * for more than 10 minutes: a stuck worker shows here. The
- * sources are not part of readiness - with them down, figures are shown
- * unavailable. A failure carries no detail.
- */
 const OVERDUE = "interval '10 minutes'";
 
 @Injectable()
@@ -20,7 +14,6 @@ export class DatabaseHealthIndicator {
   async isHealthy(key: string) {
     const check = this.indicator.check(key);
     try {
-      // raw SQL: readiness is one EXISTS.
       const rows = await this.tx.system((em) =>
         em.query<{ overdue: boolean }[]>(
           `SELECT EXISTS (SELECT 1 FROM export_jobs

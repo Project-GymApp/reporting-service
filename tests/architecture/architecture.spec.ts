@@ -1,12 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-/**
- * Rules held as code (research R-502, R-504, R-508): no DELETE; no table but
- * `exports` and its identifiers-only queue; clients only through TenantTransaction's run() or system(), and system()
- * only where no single gym applies; sources reached only through src/clients;
- * and no source called while a transaction is open (001 FR-242).
- */
 const SRC = join(__dirname, '..', '..', 'src');
 const MIGRATIONS = join(__dirname, '..', '..', 'src', 'database', 'migrations', 'sql');
 

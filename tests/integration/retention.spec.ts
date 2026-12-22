@@ -3,7 +3,6 @@ import { Gym } from '../support/gym';
 import { RunningService } from '../support/service';
 import { waitFor } from '../support/wait';
 
-/** FR-011, research R-510: a file is kept 7 days after it is ready, then removed; its record stays. */
 describe('export retention', () => {
   let service: RunningService;
   beforeAll(async () => (service = await RunningService.start({ RETENTION_SWEEP_MS: '300' })));

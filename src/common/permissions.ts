@@ -2,12 +2,6 @@ import { ApiError } from './errors/api-error';
 import type { Figure } from './interfaces/figure.interface';
 import type { Session } from './interfaces/session.interface';
 
-/**
- * Every figure needs the permission that shows
- * the same data where it comes from - all of them, when it combines several.
- * The service tokens Reporting calls its sources with carry no staff
- * permission, so this table, here, is the only place the rule is enforced.
- */
 export const FIGURES = {
   activeClients: ['clients.read'],
   endingSoon: ['memberships.read', 'clients.read'],
@@ -25,12 +19,10 @@ export function can(session: Session, figure: Figure): boolean {
   return FIGURES[figure].every((code) => session.perms.includes(code));
 }
 
-/** `403` unless the session may see `figure`. */
 export function assertMay(session: Session, figure: Figure): void {
   if (!can(session, figure)) throw ApiError.forbidden();
 }
 
-/** The figure a report (and its export) needs. */
 export const REPORT_FIGURE = {
   PAYMENTS: 'paymentsReport',
   MEMBERSHIPS: 'membershipsReport',

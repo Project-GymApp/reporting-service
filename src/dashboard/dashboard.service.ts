@@ -18,12 +18,6 @@ type Card = { available: false; scope: Scope } | ({ available: true; scope: Scop
 const ENDING_SOON_DAYS = 7;
 const ACTIVITY_ITEMS = 20;
 
-/**
- * The gym at a glance. Each card is
- * composed on its own, in parallel, within one deadline; a card whose source
- * cannot answer in time is `available: false` with no value - never zero. A
- * card the session may not see is left out, not refused.
- */
 @Injectable()
 export class DashboardService {
   constructor(
@@ -41,7 +35,6 @@ export class DashboardService {
     const branch = q.branchId;
     const scope: Scope = branch ? 'branch' : 'gym';
 
-    // The period needs the gym's timezone; a bad period is the caller's error, not a missing card.
     const periodP: Promise<Period | null> = this.organization
       .configuration(t, s.token, left())
       .then((c) => resolvePeriod(c.timezone, q.from, q.to))
@@ -78,7 +71,6 @@ export class DashboardService {
       }, scope],
       ['recentActivity', 'recentActivity', async () => {
         const page = await this.audit.activity(t, ACTIVITY_ITEMS, left());
-        // Names are labels: without People the entries still show, with no name.
         const staffIds = page.items.flatMap((i) => (i.staffId ? [i.staffId] : []));
         const names = await this.people.names(t, [], staffIds, left()).catch(() => null);
         return {
@@ -108,7 +100,6 @@ export class DashboardService {
   }
 }
 
-/** Rejects when `ms` passes first; the late answer is ignored. */
 function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<never>((_, reject) => {

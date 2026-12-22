@@ -3,7 +3,6 @@ import { Gym } from '../support/gym';
 import { RunningService } from '../support/service';
 import { ALL_PERMS } from '../support/tokens';
 
-/** US5, FR-016, Clarification Q1, research R-505: staff see only what they may see. */
 describe('permissions per figure', () => {
   let service: RunningService;
   beforeAll(async () => (service = await RunningService.start()));

@@ -34,7 +34,6 @@ const COLUMNS: Record<ReportKind, Column[]> = {
     { header: 'Finalizadas', width: 12, value: (r) => r.ended as number },
     { header: 'Vencidas', width: 10, value: (r) => r.expired as number },
   ],
-  // Exactly these - no document, contact, birth date or custom field.
   CLIENTS: [
     { header: 'Nombre', width: 28, value: (r) => text(r.name) },
     { header: 'Estado', width: 10, value: (r) => (r.status === 'ACTIVE' ? 'Activo' : 'Inactivo') },
@@ -61,19 +60,12 @@ const TITLES: Record<ReportKind, string> = {
 
 const FILE_SLUGS: Record<ReportKind, string> = { PAYMENTS: 'pagos', MEMBERSHIPS: 'membresias', CLIENTS: 'clientes', BRANCHES: 'sedes' };
 
-/** Totals rows: one per currency, under the money column (payments only). */
 function totals(kind: ReportKind, report: Report): Money[] {
   return kind === 'PAYMENTS' ? (((report.totals as { all?: Money[] } | undefined)?.all) ?? []) : [];
 }
 
-/**
- * A report as a file: the same row set the screen shows,
- * one column spec per report, rendered as `.xlsx` or PDF. Money stays
- * a number with two decimals; totals are per currency, never added together.
- */
 @Injectable()
 export class ExportRenderer {
-  /** The download's name: the report's slug, the period's first day, the format. */
   fileName(kind: ReportKind, day: string, format: 'XLSX' | 'PDF'): string {
     return `${FILE_SLUGS[kind]}-${day}.${format.toLowerCase()}`;
   }

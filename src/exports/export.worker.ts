@@ -13,16 +13,6 @@ import { ExportJob } from './entities/export-job.entity';
 import { ExportRenderer } from './export-renderer.service';
 import type { ExportParameters } from './interfaces/export-parameters.interface';
 
-/**
- * Produces exports in the background. Work is found across
- * gyms in the untenanted `export_jobs` (identifiers and times only); each is
- * claimed, built and stored inside its own gym's scope. One runs per gym at a
- * time - the partial unique index on RUNNING is the guarantee - with up to four
- * gyms worked at once; an export's source pages are fetched one after
- * another, so exports never crowd out sales. A source failing fails the
- * export with no file. A claim
- * older than 10 minutes belonged to a worker that vanished and is taken again.
- */
 const STALE = "interval '10 minutes'";
 const GYMS_AT_ONCE = 4;
 
@@ -30,7 +20,6 @@ interface Claimed {
   report: ReportKind;
   format: 'XLSX' | 'PDF';
   parameters: ExportParameters;
-  /** The claim's exact timestamp as PostgreSQL text: a JS Date would drop the microseconds and never match. */
   claim: string;
 }
 
@@ -57,12 +46,10 @@ export class ExportWorker {
     clearInterval(this.timer);
   }
 
-  /** One pass: at most one export per gym, up to four gyms at a time. Never throws. */
   async tick(): Promise<void> {
     if (this.running) return;
     this.running = true;
     try {
-      // No row lock: the pick commits before any job is worked; the claim below is the guard.
       const rows = await this.tx.system((em) =>
         em
           .createQueryBuilder(ExportJob, 'j')
@@ -78,7 +65,6 @@ export class ExportWorker {
           .limit(50)
           .getMany(),
       );
-      // One job per gym, several gyms at once: a slow gym never holds up the others.
       const firstPerGym = [...new Map(rows.map((j) => [j.tenantId, j] as const)).values()];
       for (let i = 0; i < firstPerGym.length; i += GYMS_AT_ONCE) {
         await Promise.all(firstPerGym.slice(i, i + GYMS_AT_ONCE).map((job) => this.run(job).catch((err) =>
@@ -127,7 +113,6 @@ export class ExportWorker {
     this.metrics.exported(kind, format, 'file' in outcome ? 'ready' : 'failed');
   }
 
-  /** PENDING, or RUNNING under a vanished worker, becomes ours; another export of the gym running means not now. */
   private async claim(job: ExportJob): Promise<Claimed | null> {
     try {
       return await this.tx.run(job.tenantId, async (em) => {
@@ -140,7 +125,6 @@ export class ExportWorker {
           .execute();
         const claimed = (raw as Claimed[])[0];
         if (!claimed) {
-          // Finished or expired already: close its job so it is not looked at again.
           await em
             .createQueryBuilder()
             .update(ExportJob)
@@ -154,7 +138,7 @@ export class ExportWorker {
         return claimed;
       });
     } catch (err) {
-      if (pgCode(err) === '23505') return null; // another export of this gym is running
+      if (pgCode(err) === '23505') return null;
       throw err;
     }
   }

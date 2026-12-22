@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { Gym } from '../support/gym';
 import { RunningService } from '../support/service';
 
-/** US4, FR-014, FR-017, SC-003: two gyms' reports never meet. */
 describe('cross-tenant (US4)', () => {
   let service: RunningService;
   let a: Gym;

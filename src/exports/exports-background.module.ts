@@ -8,7 +8,6 @@ import { ExportRenderer } from './export-renderer.service';
 import { RetentionSweeper } from './export-retention.sweeper';
 import { ExportWorker } from './export.worker';
 
-/** The worker and the sweeper, once per process, in the core; stopped before the pool closes. */
 @Module({ imports: [ObservabilityModule, DatabaseModule], providers: [ReportsService, ExportWorker, ExportRenderer, RetentionSweeper], exports: [ReportsService, ExportWorker] })
 export class ExportsBackgroundModule implements OnApplicationBootstrap, OnModuleDestroy {
   constructor(

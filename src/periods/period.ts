@@ -28,7 +28,6 @@ export function resolvePeriod(timezone: string, from?: string, to?: string, now 
   };
 }
 
-/** The next `days` days from now, for "ending soon". */
 export function nextDays(days: number, now = new Date()): { from: string; to: string } {
   return { from: now.toISOString(), to: new Date(now.getTime() + days * 86_400_000).toISOString() };
 }

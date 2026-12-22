@@ -7,12 +7,6 @@ import { ExportsBackgroundModule } from './exports/exports-background.module';
 import { ClientsModule } from './clients/clients.module';
 import { Keys } from './security/keys.service';
 
-/**
- * Everything the two listeners share, built once: the
- * configuration, the database, Auth's key set, this service's own service-token
- * client, the sources, the report builder, the export worker and retention
- * sweeper, and the metrics registry. No broker.
- */
 @Module({})
 export class CoreModule {
   static forRoot(env: NodeJS.ProcessEnv = process.env, extra: DynamicModule['imports'] = []): DynamicModule {

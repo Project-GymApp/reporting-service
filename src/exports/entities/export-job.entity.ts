@@ -1,6 +1,5 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
-/** `export_jobs`: the untenanted queue - identifiers and times only, so the worker can find work across gyms. */
 @Entity('export_jobs')
 export class ExportJob {
   @PrimaryColumn('uuid') exportId!: string;

@@ -9,7 +9,6 @@ import { BillingClient } from './clients/billing.client';
 import { OrganizationClient } from './clients/organization.client';
 import { PeopleClient } from './clients/people.client';
 
-/** What feature modules may inject from the core. */
 const SHARED = [ConfigService, Metrics, TenantTransaction, Keys, PeopleClient, OrganizationClient, BillingClient, AuditClient, ReportsService];
 
 @Module({})

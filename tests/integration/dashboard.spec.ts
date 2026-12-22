@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { Gym } from '../support/gym';
 import { RunningService } from '../support/service';
 
-/** US1, FR-001-FR-003: the owner sees the state of the gym at a glance. */
 describe('dashboard', () => {
   let service: RunningService;
   beforeAll(async () => (service = await RunningService.start()));
