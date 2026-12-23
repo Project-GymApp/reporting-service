@@ -42,8 +42,10 @@ openapi/       reporting.yaml - the staff API, checked against the routes by tes
    no value; the other cards still answer (SC-001, SC-007).
 3. **A partial export.** A source failing mid-export fails it `source-unavailable` with no file.
 4. **A contact or identity field in a report** (Clarification Q2) - even if a source sends one.
-5. **A DELETE** - in a grant, a statement or a route. An expired file is `file = NULL, state = EXPIRED`.
-6. **A source call inside a transaction.** `tests/architecture/`.
+5. **A staff member invented for an online payment.** It was received by nobody at the desk (017): the report
+   and its files leave `staffName` empty.
+6. **A DELETE** - in a grant, a statement or a route. An expired file is `file = NULL, state = EXPIRED`.
+7. **A source call inside a transaction.** `tests/architecture/`.
 
 ## Reasons the code does not show
 
